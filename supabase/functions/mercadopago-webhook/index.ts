@@ -17,6 +17,7 @@ import {
   verifyMercadoPagoWebhookSignature,
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
+import { scheduleBlingSync } from '../_shared/bling-order-sync.ts'
 import {
   isStockUnavailableError,
   recordStockUnavailableReconciliation,
@@ -411,6 +412,7 @@ Deno.serve(async (request) => {
       }
 
       if (decision.kind === 'paid') {
+        scheduleBlingSync(client, order.id)
         await completeNotification(client, eventId, 'processed', order.id)
         return jsonResponse({ received: true, paid: true }, 200)
       }

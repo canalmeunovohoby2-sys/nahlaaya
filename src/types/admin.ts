@@ -125,6 +125,10 @@ export interface AdminOrderDetail {
   shipping_volumes: AdminShippingVolume[] | null
   shipping_quote_snapshot: AdminShippingSnapshot | null
   tracking_code: string | null
+  bling_order_id: string | null
+  bling_nfe_id: string | null
+  bling_nfe_number: string | null
+  bling_sync_error: string | null
   created_at: string
   updated_at: string
   paid_at: string | null

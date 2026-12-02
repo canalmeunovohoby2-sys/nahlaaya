@@ -11,6 +11,7 @@ import {
   paymentMatchesOrder,
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
+import { scheduleBlingSync } from '../_shared/bling-order-sync.ts'
 import { verifyOrderAccessToken } from '../_shared/order-access.ts'
 import {
   isStockUnavailableError,
@@ -152,6 +153,7 @@ Deno.serve(async (request) => {
 
       if (decision.kind === 'paid') {
         orderStatus = 'paid'
+        scheduleBlingSync(client, order.id)
       } else if (decision.kind === 'error') {
         if (isStockUnavailableError(confirmationError)) {
           await recordStockUnavailableReconciliation(

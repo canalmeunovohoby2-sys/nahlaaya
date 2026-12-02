@@ -1,0 +1,635 @@
+import { getBlingAccessToken, type ServiceClient } from './bling.ts'
+import { HttpError } from './http.ts'
+
+const BLING_API_BASE = 'https://api.bling.com.br/Api/v3'
+
+interface BlingOrderItem {
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_pix_cents: number
+  unit_debit_cents: number
+  unit_installment_cents: number
+  products: { sku?: string | null } | null
+}
+
+interface BlingOrderCustomer {
+  full_name: string
+  cpf: string | null
+  email: string
+  phone: string
+}
+
+interface BlingOrderAddress {
+  cep: string
+  street: string
+  number: string
+  complement: string
+  neighborhood: string
+  city: string
+  state: string
+}
+
+interface BlingOrderRow {
+  id: number
+  order_number: string
+  payment_status: string
+  payment_method: 'pix' | 'debit' | 'credit'
+  total_cents: number
+  shipping_total_cents: number | null
+  shipping_estimated_days: number | null
+  shipping_volumes: Array<{ weight?: number }> | null
+  shipping_quote_snapshot: {
+    packages?: Array<{ weightGrams?: number }>
+  } | null
+  bling_order_id: string | null
+  bling_nfe_id: string | null
+  bling_nfe_number: string | null
+  customers: BlingOrderCustomer | null
+  addresses: BlingOrderAddress | null
+  order_items: BlingOrderItem[] | null
+}
+
+export interface BlingSyncResult {
+  ok: boolean
+  orderId: number
+  blingOrderId?: string | null
+  blingNfeId?: string | null
+  blingNfeNumber?: string | null
+  error?: string
+  alreadySynced?: boolean
+}
+
+function digits(value: string | null | undefined): string {
+  return (value ?? '').replace(/\D/g, '')
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function money(cents: number | null | undefined): number {
+  return Number(((cents ?? 0) / 100).toFixed(2))
+}
+
+function unwrap(value: unknown): unknown {
+  if (value && typeof value === 'object' && 'data' in value) {
+    return (value as Record<string, unknown>).data
+  }
+
+  return value
+}
+
+function errorDetail(data: unknown, raw: string): string {
+  if (data && typeof data === 'object') {
+    const value = data as Record<string, unknown>
+    const parts: string[] = []
+    const error = value.error
+
+    if (error && typeof error === 'object') {
+      const errorValue = error as Record<string, unknown>
+      for (const key of ['description', 'message']) {
+        if (typeof errorValue[key] === 'string') {
+          parts.push(String(errorValue[key]))
+        }
+      }
+    }
+
+    if (typeof value.message === 'string') {
+      parts.push(value.message)
+    }
+
+    if (Array.isArray(value.cause)) {
+      for (const cause of value.cause) {
+        if (cause && typeof cause === 'object') {
+          const item = cause as Record<string, unknown>
+          if (typeof item.description === 'string') {
+            parts.push(item.description)
+          }
+        }
+      }
+    }
+
+    if (parts.length > 0) {
+      return [...new Set(parts)].join(' | ').slice(0, 500)
+    }
+  }
+
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 500) || 'sem detalhes'
+}
+
+async function blingRequest(
+  accessToken: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<unknown> {
+  const headers = new Headers(init.headers)
+  headers.set('Authorization', `Bearer ${accessToken}`)
+  headers.set('Accept', 'application/json')
+  headers.set('enable-jwt', '1')
+
+  if (init.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const response = await fetch(`${BLING_API_BASE}${path}`, {
+    ...init,
+    headers,
+  })
+  const raw = await response.text()
+  let data: unknown = null
+
+  try {
+    data = raw ? JSON.parse(raw) : null
+  } catch {
+    data = null
+  }
+
+  if (!response.ok) {
+    throw new HttpError(
+      502,
+      `Bling recusou a operação (HTTP ${response.status}): ${errorDetail(
+        data,
+        raw,
+      )}`,
+    )
+  }
+
+  return unwrap(data)
+}
+
+async function findContactId(
+  accessToken: string,
+  document: string,
+): Promise<number | null> {
+  const query = new URLSearchParams({
+    numeroDocumento: document,
+    pagina: '1',
+    limite: '50',
+  })
+  const data = await blingRequest(
+    accessToken,
+    `/contatos?${query.toString()}`,
+  )
+
+  if (!Array.isArray(data)) {
+    return null
+  }
+
+  for (const item of data) {
+    if (!item || typeof item !== 'object') {
+      continue
+    }
+
+    const contact = item as Record<string, unknown>
+    const itemDocument = digits(
+      typeof contact.numeroDocumento === 'string'
+        ? contact.numeroDocumento
+        : '',
+    )
+    const id = Number(contact.id)
+
+    if (
+      Number.isSafeInteger(id) &&
+      id > 0 &&
+      (!itemDocument || itemDocument === document)
+    ) {
+      return id
+    }
+  }
+
+  return null
+}
+
+async function createContact(
+  accessToken: string,
+  customer: BlingOrderCustomer,
+  address: BlingOrderAddress,
+  document: string,
+): Promise<number> {
+  const data = await blingRequest(accessToken, '/contatos', {
+    method: 'POST',
+    body: JSON.stringify({
+      nome: customer.full_name,
+      tipo: document.length === 14 ? 'J' : 'F',
+      numeroDocumento: document,
+      email: customer.email,
+      telefone: customer.phone,
+      endereco: {
+        geral: {
+          endereco: address.street,
+          numero: address.number,
+          complemento: address.complement,
+          bairro: address.neighborhood,
+          municipio: address.city,
+          uf: address.state,
+          cep: address.cep,
+        },
+      },
+    }),
+  })
+
+  if (!data || typeof data !== 'object') {
+    throw new HttpError(502, 'Bling não retornou o contato criado.')
+  }
+
+  const id = Number((data as Record<string, unknown>).id)
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new HttpError(502, 'Bling não retornou o ID do contato.')
+  }
+
+  return id
+}
+
+async function findSaleId(
+  accessToken: string,
+  orderNumber: string,
+): Promise<number | null> {
+  const query = new URLSearchParams({ pagina: '1', limite: '50' })
+  query.append('numerosLojas[]', orderNumber)
+  const data = await blingRequest(
+    accessToken,
+    `/pedidos/vendas?${query.toString()}`,
+  )
+
+  if (!Array.isArray(data)) {
+    return null
+  }
+
+  for (const item of data) {
+    if (!item || typeof item !== 'object') {
+      continue
+    }
+
+    const sale = item as Record<string, unknown>
+    const id = Number(sale.id)
+
+    if (Number.isSafeInteger(id) && id > 0) {
+      return id
+    }
+  }
+
+  return null
+}
+
+async function findPaymentMethodId(
+  accessToken: string,
+  paymentMethod: BlingOrderRow['payment_method'],
+): Promise<number> {
+  const query = new URLSearchParams({ pagina: '1', limite: '100' })
+  const data = await blingRequest(
+    accessToken,
+    `/formas-pagamentos?${query.toString()}`,
+  )
+  const forms = Array.isArray(data)
+    ? data.filter(
+        (item): item is Record<string, unknown> =>
+          Boolean(item) && typeof item === 'object',
+      )
+    : []
+  const active = forms.filter((form) => Number(form.situacao) === 1)
+  const allowedTypes =
+    paymentMethod === 'pix'
+      ? [17, 20]
+      : paymentMethod === 'debit'
+        ? [4]
+        : [3]
+  const form =
+    active.find((item) => allowedTypes.includes(Number(item.tipoPagamento))) ??
+    active.find((item) => Number(item.padrao) === 1) ??
+    active[0]
+
+  if (!form) {
+    throw new HttpError(
+      409,
+      'Cadastre uma forma de pagamento ativa no Bling antes de sincronizar.',
+    )
+  }
+
+  const id = Number(form.id)
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new HttpError(502, 'Bling não retornou uma forma de pagamento válida.')
+  }
+
+  return id
+}
+
+function totalWeightKg(order: BlingOrderRow): number {
+  const volumes = Array.isArray(order.shipping_volumes)
+    ? order.shipping_volumes
+    : []
+  const volumeWeight = volumes.reduce(
+    (total, volume) => total + (Number(volume.weight) || 0),
+    0,
+  )
+
+  if (volumeWeight > 0) {
+    return volumeWeight
+  }
+
+  const packages = order.shipping_quote_snapshot?.packages
+
+  if (!Array.isArray(packages)) {
+    return 0
+  }
+
+  return packages.reduce(
+    (total, item) => total + (Number(item.weightGrams) || 0) / 1000,
+    0,
+  )
+}
+
+async function fetchNfeNumber(
+  accessToken: string,
+  nfeId: string,
+): Promise<string | null> {
+  const data = await blingRequest(accessToken, `/nfe/${encodeURIComponent(nfeId)}`)
+
+  if (data && typeof data === 'object') {
+    const value = (data as Record<string, unknown>).numero
+    return typeof value === 'string' || typeof value === 'number'
+      ? String(value)
+      : null
+  }
+
+  return null
+}
+
+async function generateNfeDraft(
+  client: ServiceClient,
+  accessToken: string,
+  order: BlingOrderRow,
+  saleId: string,
+): Promise<{ nfeId: string; nfeNumber: string | null }> {
+  const data = await blingRequest(
+    accessToken,
+    `/pedidos/vendas/${encodeURIComponent(saleId)}/gerar-nfe`,
+    { method: 'POST' },
+  )
+
+  if (!data || typeof data !== 'object') {
+    throw new HttpError(502, 'Bling não retornou o ID da NF-e gerada.')
+  }
+
+  const nfeId = Number((data as Record<string, unknown>).idNotaFiscal)
+
+  if (!Number.isSafeInteger(nfeId) || nfeId <= 0) {
+    throw new HttpError(502, 'Bling não retornou o ID da NF-e gerada.')
+  }
+
+  const nfeNumber = await fetchNfeNumber(accessToken, String(nfeId)).catch(
+    () => null,
+  )
+
+  const { error } = await client
+    .from('orders')
+    .update({
+      bling_nfe_id: String(nfeId),
+      bling_nfe_number: nfeNumber,
+      bling_sync_error: null,
+    })
+    .eq('id', order.id)
+
+  if (error) {
+    throw new HttpError(503, 'Não foi possível salvar a NF-e do Bling.')
+  }
+
+  return { nfeId: String(nfeId), nfeNumber }
+}
+
+export async function syncOrderToBling(
+  client: ServiceClient,
+  orderId: number,
+): Promise<BlingSyncResult> {
+  const { data, error } = await client
+    .from('orders')
+    .select(
+      'id,order_number,payment_status,payment_method,total_cents,shipping_total_cents,shipping_estimated_days,shipping_volumes,shipping_quote_snapshot,bling_order_id,bling_nfe_id,bling_nfe_number,customers(*),addresses(*),order_items(*,products(sku))',
+    )
+    .eq('id', orderId)
+    .maybeSingle()
+
+  if (error) {
+    throw new HttpError(503, 'Não foi possível consultar o pedido para o Bling.')
+  }
+
+  if (!data) {
+    throw new HttpError(404, 'Pedido não encontrado.')
+  }
+
+  const order = data as unknown as BlingOrderRow
+
+  if (order.payment_status !== 'paid') {
+    throw new HttpError(409, 'Somente pedidos pagos podem ser enviados ao Bling.')
+  }
+
+  try {
+    const accessToken = await getBlingAccessToken(client)
+
+    if (order.bling_order_id && order.bling_nfe_id) {
+      return {
+        ok: true,
+        orderId: order.id,
+        blingOrderId: order.bling_order_id,
+        blingNfeId: order.bling_nfe_id,
+        blingNfeNumber: order.bling_nfe_number,
+        alreadySynced: true,
+      }
+    }
+
+    if (order.bling_order_id) {
+      const nfe = await generateNfeDraft(
+        client,
+        accessToken,
+        order,
+        order.bling_order_id,
+      )
+
+      return {
+        ok: true,
+        orderId: order.id,
+        blingOrderId: order.bling_order_id,
+        blingNfeId: nfe.nfeId,
+        blingNfeNumber: nfe.nfeNumber,
+      }
+    }
+
+    const customer = order.customers
+    const address = order.addresses
+
+    if (!customer || !address) {
+      throw new HttpError(
+        409,
+        'Dados do cliente ou endereço não encontrados para o Bling.',
+      )
+    }
+
+    const document = digits(customer.cpf)
+
+    if (!document) {
+      throw new HttpError(
+        409,
+        'CPF/CNPJ do cliente não informado. Não foi possível sincronizar com o Bling.',
+      )
+    }
+
+    let contactId = await findContactId(accessToken, document)
+
+    if (!contactId) {
+      contactId = await createContact(accessToken, customer, address, document)
+    }
+
+    let saleId = await findSaleId(accessToken, order.order_number)
+
+    if (!saleId) {
+      const paymentMethodId = await findPaymentMethodId(
+        accessToken,
+        order.payment_method,
+      )
+      const items = Array.isArray(order.order_items) ? order.order_items : []
+
+      if (items.length === 0) {
+        throw new HttpError(409, 'Pedido sem itens para enviar ao Bling.')
+      }
+
+      const payload = {
+        numeroLoja: order.order_number,
+        data: today(),
+        dataSaida: today(),
+        dataPrevista: today(),
+        contato: { id: contactId },
+        itens: items.map((item) => {
+          const unitCents =
+            order.payment_method === 'debit'
+              ? item.unit_debit_cents
+              : order.payment_method === 'credit'
+                ? item.unit_installment_cents
+                : item.unit_pix_cents
+
+          return {
+            codigo: item.products?.sku || item.product_id,
+            descricao: item.product_name,
+            quantidade: item.quantity,
+            valor: money(unitCents),
+            valorLista: money(unitCents),
+            unidade: 'UN',
+          }
+        }),
+        parcelas: [
+          {
+            dataVencimento: today(),
+            valor: money(order.total_cents),
+            formaPagamento: { id: paymentMethodId },
+          },
+        ],
+        transporte: {
+          fretePorConta: 0,
+          frete: money(order.shipping_total_cents),
+          quantidadeVolumes: Math.max(
+            1,
+            Array.isArray(order.shipping_volumes)
+              ? order.shipping_volumes.length
+              : 1,
+          ),
+          pesoBruto: Number(totalWeightKg(order).toFixed(3)),
+          prazoEntrega: order.shipping_estimated_days ?? 0,
+        },
+        observacoes: `Pedido ${order.order_number} - ${order.payment_method}`,
+      }
+
+      const sale = await blingRequest(accessToken, '/pedidos/vendas', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+
+      if (!sale || typeof sale !== 'object') {
+        throw new HttpError(502, 'Bling não retornou o pedido de venda criado.')
+      }
+
+      saleId = Number((sale as Record<string, unknown>).id)
+    }
+
+    if (!Number.isSafeInteger(saleId) || saleId <= 0) {
+      throw new HttpError(502, 'Bling não retornou um ID de pedido válido.')
+    }
+
+    const { error: updateError } = await client
+      .from('orders')
+      .update({
+        bling_order_id: String(saleId),
+        bling_sync_error: null,
+      })
+      .eq('id', order.id)
+
+    if (updateError) {
+      throw new HttpError(503, 'Não foi possível salvar o pedido do Bling.')
+    }
+
+    const nfe = await generateNfeDraft(
+      client,
+      accessToken,
+      order,
+      String(saleId),
+    )
+
+    return {
+      ok: true,
+      orderId: order.id,
+      blingOrderId: String(saleId),
+      blingNfeId: nfe.nfeId,
+      blingNfeNumber: nfe.nfeNumber,
+    }
+  } catch (syncError) {
+    const message =
+      syncError instanceof HttpError
+        ? syncError.message
+        : 'Não foi possível sincronizar o pedido com o Bling.'
+
+    const { error: saveError } = await client
+      .from('orders')
+      .update({ bling_sync_error: message })
+      .eq('id', order.id)
+
+    if (saveError) {
+      console.error('[bling-sync-order] não foi possível salvar o erro', {
+        orderId: order.id,
+        message: saveError.message,
+      })
+    }
+
+    return {
+      ok: false,
+      orderId: order.id,
+      blingOrderId: order.bling_order_id,
+      blingNfeId: order.bling_nfe_id,
+      blingNfeNumber: order.bling_nfe_number,
+      error: message,
+    }
+  }
+}
+
+export function scheduleBlingSync(
+  client: ServiceClient,
+  orderId: number,
+): void {
+  const task = syncOrderToBling(client, orderId).catch((error: unknown) => {
+    console.error('[bling-sync-order] falha inesperada', {
+      orderId,
+      message: error instanceof Error ? error.message : 'erro desconhecido',
+    })
+  })
+  const runtime = (
+    globalThis as {
+      EdgeRuntime?: { waitUntil?: (promise: Promise<unknown>) => void }
+    }
+  ).EdgeRuntime
+
+  if (runtime?.waitUntil) {
+    runtime.waitUntil(task)
+    return
+  }
+
+  void task
+}

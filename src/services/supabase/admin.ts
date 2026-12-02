@@ -140,6 +140,16 @@ export async function updateSupabaseDeliveryStatus(
   return data.order
 }
 
+export async function syncSupabaseBlingOrder(
+  id: number,
+): Promise<AdminOrderDetail> {
+  const data = await adminRequest<{ order: AdminOrderDetail }>('bling-sync', {
+    method: 'POST',
+    body: { orderId: id },
+  })
+  return data.order
+}
+
 export async function updateSupabaseTrackingCode(
   id: number,
   trackingCode: string,

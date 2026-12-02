@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AdminWhatsAppLink } from './AdminWhatsAppLink'
 import {
   AdminApiError,
+  syncBlingOrder,
   updateDeliveryStatus,
   updatePaymentStatus,
   updateTrackingCode,
@@ -111,6 +112,7 @@ export function AdminOrderDetailPanel({
   const [savingDelivery, setSavingDelivery] = useState(false)
   const [trackingCode, setTrackingCode] = useState(order.tracking_code ?? '')
   const [savingTracking, setSavingTracking] = useState(false)
+  const [syncingBling, setSyncingBling] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -203,6 +205,30 @@ export function AdminOrderDetailPanel({
       )
     } finally {
       setSavingTracking(false)
+    }
+  }
+
+  async function handleBlingSync() {
+    setSyncingBling(true)
+    setError(null)
+    setFeedback(null)
+
+    try {
+      const updated = await syncBlingOrder(order.id)
+      setFeedback(
+        updated.bling_sync_error
+          ? 'Sincronização concluída com pendências. Veja o erro abaixo.'
+          : 'Pedido sincronizado com o Bling.',
+      )
+      onUpdated(updated)
+    } catch (syncError) {
+      setError(
+        syncError instanceof AdminApiError
+          ? syncError.message
+          : 'Não foi possível sincronizar com o Bling.',
+      )
+    } finally {
+      setSyncingBling(false)
     }
   }
 
@@ -400,6 +426,29 @@ export function AdminOrderDetailPanel({
             Pago em:{' '}
             {order.paid_at ? formatDateTime(order.paid_at) : 'não confirmado'}
           </p>
+        </div>
+        <div className="admin-detail-block">
+          <h3>Bling</h3>
+          <p>
+            Pedido: {order.bling_order_id ?? 'não enviado'}
+          </p>
+          <p>
+            NF-e:{' '}
+            {order.bling_nfe_number ??
+              order.bling_nfe_id ??
+              'rascunho não gerado'}
+          </p>
+          {order.bling_sync_error ? (
+            <p className="admin-form-error">{order.bling_sync_error}</p>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={() => void handleBlingSync()}
+            disabled={syncingBling}
+          >
+            {syncingBling ? 'Sincronizando...' : 'Sincronizar com Bling'}
+          </button>
         </div>
       </div>
 

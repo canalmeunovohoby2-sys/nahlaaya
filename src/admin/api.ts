@@ -24,6 +24,7 @@ import {
   updateSupabasePaymentStatus,
   updateSupabaseProduct,
   updateSupabaseTrackingCode,
+  syncSupabaseBlingOrder,
   updateSupabaseProductDetails,
 } from '../services/supabase/admin'
 import type {
@@ -322,6 +323,19 @@ export async function updateDeliveryStatus(
     csrfToken,
   )
   return data.order
+}
+
+export async function syncBlingOrder(
+  id: number,
+): Promise<AdminOrderDetail> {
+  if (backendMode === 'supabase') {
+    return syncSupabaseBlingOrder(id)
+  }
+
+  throw new AdminApiError(
+    501,
+    'A sincronização com o Bling está disponível no modo Supabase.',
+  )
 }
 
 export async function updateTrackingCode(

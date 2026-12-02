@@ -5,6 +5,7 @@ import {
   jsonResponse,
 } from '../_shared/http.ts'
 import { getBlingConnectionStatus } from '../_shared/bling.ts'
+import { syncOrderToBling } from '../_shared/bling-order-sync.ts'
 import { getServiceClient, requireAdmin } from '../_shared/supabase.ts'
 import {
   applyShippingFields,
@@ -1264,6 +1265,19 @@ Deno.serve(async (request) => {
         200,
         headers,
       )
+    }
+
+    if (request.method === 'POST' && action === 'bling-sync') {
+      const body = await request.json()
+      const id = Number(body.orderId ?? body.order_id)
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new HttpError(400, 'Pedido inválido.')
+      }
+
+      await syncOrderToBling(client, id)
+
+      return await orderDetailResponse(client, id, headers)
     }
 
     if (request.method === 'PATCH' && action === 'tracking') {
