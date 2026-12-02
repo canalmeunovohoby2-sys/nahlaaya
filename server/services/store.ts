@@ -426,6 +426,7 @@ export function listProducts() {
 
   return rows.map((product) => ({
     id: product.id,
+    sku: product.id,
     slug: product.slug,
     name: product.name,
     brand: product.brand,

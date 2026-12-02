@@ -43,6 +43,7 @@ export interface AdminDashboard {
 
 export interface AdminProduct {
   id: string
+  sku: string
   slug: string
   name: string
   brand: string
@@ -66,6 +67,7 @@ export interface AdminProduct {
 export interface AdminOrderItem {
   id: number
   product_id: string
+  sku: string
   product_name: string
   brand: string
   quantity: number

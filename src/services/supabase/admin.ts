@@ -172,6 +172,7 @@ export interface ProductImageInput {
 
 export interface ProductEditorInput {
   name: string
+  sku: string
   brand: string
   volumeMl: number
   weightGrams: number | null

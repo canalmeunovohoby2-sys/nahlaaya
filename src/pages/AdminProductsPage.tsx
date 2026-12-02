@@ -33,6 +33,15 @@ function AdminProductRow({
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
 
+  async function handleCopySku() {
+    try {
+      await navigator.clipboard.writeText(product.sku ?? product.id)
+      setFeedback('SKU copiado')
+    } catch {
+      setFeedback('Não foi possível copiar o SKU')
+    }
+  }
+
   async function handleSave() {
     if (!csrfToken) {
       setFeedback('Sessão inválida. Recarregue o painel.')
@@ -81,6 +90,33 @@ function AdminProductRow({
           />
           <div>
             <strong>{product.name}</strong>
+            <span className="admin-product-sku">
+              <code>{product.sku ?? product.id}</code>
+              <button
+                type="button"
+                className="admin-product-sku__copy"
+                onClick={() => void handleCopySku()}
+                aria-label={`Copiar SKU de ${product.name}`}
+                title="Copiar SKU"
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect
+                    x="9"
+                    y="9"
+                    width="10"
+                    height="11"
+                    rx="1.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M15 9V6.5A1.5 1.5 0 0 0 13.5 5h-8A1.5 1.5 0 0 0 4 6.5v9A1.5 1.5 0 0 0 5.5 17H9"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              </button>
+            </span>
             <span className="admin-table__sub">
               {product.brand} · {product.volumeMl} ml · {product.concentration}
               {product.category === 'masculino'
@@ -162,6 +198,7 @@ export function AdminProductsPage() {
   const [products, setProducts] = useState<AdminProduct[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
   const [editor, setEditor] = useState<AdminProduct | 'new' | null>(null)
 
   useEffect(() => {
@@ -241,6 +278,19 @@ export function AdminProductsPage() {
     }
   }
 
+  const normalizedQuery = query.trim().toLowerCase()
+  const filteredProducts = products.filter((product) => {
+    if (!normalizedQuery) {
+      return true
+    }
+
+    return (
+      product.name.toLowerCase().includes(normalizedQuery) ||
+      product.brand.toLowerCase().includes(normalizedQuery) ||
+      (product.sku ?? product.id).toLowerCase().includes(normalizedQuery)
+    )
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -287,6 +337,31 @@ export function AdminProductsPage() {
             </div>
           </div>
 
+          <label className="admin-orders-search admin-products-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle
+                cx="11"
+                cy="11"
+                r="6"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <path
+                d="m16 16 4 4"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por nome, marca ou SKU"
+              aria-label="Buscar produtos"
+            />
+          </label>
+
           <div className="admin-table-wrap">
             <table className="admin-table admin-table--products">
               <thead>
@@ -301,16 +376,26 @@ export function AdminProductsPage() {
                 </tr>
               </thead>
               <tbody>
-                {products.map((product) => (
-                  <AdminProductRow
-                    key={product.id}
-                    product={product}
-                    csrfToken={csrfToken}
-                    onUpdated={replaceProduct}
-                    onEdit={setEditor}
-                    onDelete={handleDelete}
-                  />
-                ))}
+                {filteredProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <div className="admin-empty">
+                        Nenhum produto encontrado para a busca.
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredProducts.map((product) => (
+                    <AdminProductRow
+                      key={product.id}
+                      product={product}
+                      csrfToken={csrfToken}
+                      onUpdated={replaceProduct}
+                      onEdit={setEditor}
+                      onDelete={handleDelete}
+                    />
+                  ))
+                )}
               </tbody>
             </table>
           </div>

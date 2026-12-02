@@ -410,6 +410,9 @@ export function AdminOrderDetailPanel({
                 <td>
                   <strong>{item.product_name}</strong>
                   <span className="admin-table__sub">{item.brand}</span>
+                  <span className="admin-table__sub admin-order-item-sku">
+                    SKU {item.sku || item.product_id}
+                  </span>
                 </td>
                 <td>{item.quantity}</td>
                 <td>{formatCents(item.unit_pix_cents)}</td>

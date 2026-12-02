@@ -79,6 +79,7 @@ function orderListItem(order: Record<string, unknown>) {
 function mapProduct(product: Record<string, unknown>) {
   return {
     id: product.id,
+    sku: product.sku ?? product.id,
     slug: product.slug,
     name: product.name,
     brand: product.brand,
@@ -110,6 +111,7 @@ interface ProductImageInput {
 
 interface ProductInput extends ProductShippingInput {
   name: string
+  sku: string | null
   brand: string
   volumeMl: number
   concentration: string
@@ -128,6 +130,12 @@ function readProductInput(body: unknown): ProductInput {
 
   const value = body as Record<string, unknown>
   const name = typeof value.name === 'string' ? value.name.trim() : ''
+  const sku =
+    value.sku === undefined
+      ? null
+      : typeof value.sku === 'string'
+        ? normalizeSku(value.sku)
+        : null
   const brand = typeof value.brand === 'string' ? value.brand.trim() : ''
   const concentration =
     typeof value.concentration === 'string' ? value.concentration.trim() : ''
@@ -186,6 +194,7 @@ function readProductInput(body: unknown): ProductInput {
 
   return {
     name,
+    sku,
     brand,
     concentration,
     description,
@@ -209,6 +218,75 @@ function slugifyProductName(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
+}
+
+function normalizeSku(value: string): string {
+  return slugifyProductName(value)
+}
+
+async function assertUniqueSku(
+  client: ReturnType<typeof getServiceClient>,
+  sku: string,
+  currentId?: string,
+): Promise<string> {
+  if (!sku) {
+    return sku
+  }
+
+  const { data, error } = await client
+    .from('products')
+    .select('id,sku')
+    .eq('sku', sku)
+    .maybeSingle()
+
+  if (error) {
+    throw new HttpError(500, error.message)
+  }
+
+  if (data && data.id !== currentId) {
+    throw new HttpError(
+      409,
+      'Já existe um produto com este SKU. Informe outro código.',
+    )
+  }
+
+  return sku
+}
+
+async function uniqueProductSku(
+  client: ReturnType<typeof getServiceClient>,
+  name: string,
+  currentId?: string,
+): Promise<string> {
+  const base = normalizeSku(name) || 'produto'
+  let sku = base
+  let suffix = 2
+
+  while (true) {
+    const { data, error } = await client
+      .from('products')
+      .select('id,sku')
+      .eq('sku', sku)
+      .maybeSingle()
+
+    if (error) {
+      throw new HttpError(500, error.message)
+    }
+
+    if (!data || data.id === currentId) {
+      return sku
+    }
+
+    sku = base + '-' + suffix
+    suffix += 1
+  }
+}
+
+function isUniqueViolation(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === '23505' ||
+    Boolean(error.message?.toLowerCase().includes('duplicate key'))
+  )
 }
 
 async function uniqueProductSlug(
@@ -302,6 +380,7 @@ async function removeProductImage(
 function productWritePayload(input: ProductInput, imageUrl: string | null) {
   const payload: Record<string, unknown> = {
     name: input.name,
+    sku: input.sku ?? '',
     brand: input.brand,
     volume_ml: input.volumeMl,
     concentration: input.concentration,
@@ -321,7 +400,16 @@ function productWritePayload(input: ProductInput, imageUrl: string | null) {
 function mapOrderDetail(order: Record<string, unknown>) {
   const customer = order.customers as RelatedCustomer | null
   const address = order.addresses as RelatedAddress | null
-  const items = (order.order_items ?? []) as Record<string, unknown>[]
+  const items = ((order.order_items ?? []) as Record<string, unknown>[]).map(
+    (item) => {
+      const product = item.products as { sku?: string } | null
+
+      return {
+        ...item,
+        sku: product?.sku ?? String(item.product_id ?? ''),
+      }
+    },
+  )
 
   return {
     ...order,
@@ -347,7 +435,7 @@ async function orderDetailResponse(
 ) {
   const { data: detail, error } = await client
     .from('orders')
-    .select('*, customers(*), addresses(*), order_items(*)')
+    .select('*, customers(*), addresses(*), order_items(*, products(sku))')
     .eq('id', orderId)
     .maybeSingle()
 
@@ -748,6 +836,9 @@ Deno.serve(async (request) => {
     if (request.method === 'POST' && action === 'products') {
       const body = await request.json()
       const input = readProductInput(body)
+      input.sku = input.sku
+        ? await assertUniqueSku(client, input.sku)
+        : await uniqueProductSku(client, input.name)
       const slug = await uniqueProductSlug(client, input.name)
       const id = crypto.randomUUID()
       let imageUrl: string | null = null
@@ -771,6 +862,14 @@ Deno.serve(async (request) => {
           if (imageUrl) {
             await removeProductImage(client, imageUrl)
           }
+
+          if (isUniqueViolation(error)) {
+            throw new HttpError(
+              409,
+              'Já existe um produto com este SKU. Informe outro código.',
+            )
+          }
+
           throw new HttpError(500, error.message)
         }
 
@@ -801,6 +900,15 @@ Deno.serve(async (request) => {
 
       const body = await request.json()
       const input = readProductInput(body)
+
+      if (input.sku === null) {
+        input.sku = String(existing.sku ?? existing.id)
+      } else {
+        input.sku = input.sku
+          ? await assertUniqueSku(client, input.sku, id)
+          : await uniqueProductSku(client, input.name, id)
+      }
+
       let imageUrl: string | null = null
       let uploadedImageUrl: string | null = null
 
@@ -828,6 +936,14 @@ Deno.serve(async (request) => {
         if (uploadedImageUrl) {
           await removeProductImage(client, uploadedImageUrl)
         }
+
+        if (isUniqueViolation(error)) {
+          throw new HttpError(
+            409,
+            'Já existe um produto com este SKU. Informe outro código.',
+          )
+        }
+
         throw new HttpError(500, error.message)
       }
 
@@ -1011,7 +1127,7 @@ Deno.serve(async (request) => {
 
       const { data, error } = await client
         .from('orders')
-        .select('*, customers(*), addresses(*), order_items(*)')
+        .select('*, customers(*), addresses(*), order_items(*, products(sku))')
         .eq('id', id)
         .maybeSingle()
 
@@ -1130,7 +1246,7 @@ Deno.serve(async (request) => {
         })
         .eq('id', id)
         .eq('payment_status', 'pending')
-        .select('*, customers(*), addresses(*), order_items(*)')
+        .select('*, customers(*), addresses(*), order_items(*, products(sku))')
         .maybeSingle()
 
       if (error) throw new HttpError(500, error.message)
@@ -1194,7 +1310,7 @@ Deno.serve(async (request) => {
         .from('orders')
         .update({ delivery_status: body.status })
         .eq('id', id)
-        .select('*, customers(*), addresses(*), order_items(*)')
+        .select('*, customers(*), addresses(*), order_items(*, products(sku))')
         .maybeSingle()
 
       if (error) throw new HttpError(500, error.message)

@@ -27,12 +27,26 @@ function parsePriceCents(value: string): number {
   return Math.round(Number(normalized) * 100)
 }
 
+function normalizeSkuInput(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+/, '')
+}
+
+function normalizeSku(value: string): string {
+  return normalizeSkuInput(value).replace(/-+$/, '')
+}
+
 export function AdminProductEditor({
   product,
   onCancel,
   onSaved,
 }: AdminProductEditorProps) {
   const [name, setName] = useState(product?.name ?? '')
+  const [sku, setSku] = useState(product?.sku ?? '')
   const [brand, setBrand] = useState(product?.brand ?? '')
   const [volumeMl, setVolumeMl] = useState(String(product?.volumeMl ?? 100))
   const [concentration, setConcentration] = useState(
@@ -97,6 +111,7 @@ export function AdminProductEditor({
     const volumeValue = Number(volumeMl)
     const stockValue = Number(stock)
     const priceCents = parsePriceCents(price.trim())
+    const skuValue = normalizeSku(sku)
 
     if (!name.trim() || !brand.trim() || !concentration.trim()) {
       setError('Preencha nome, marca e concentração.')
@@ -166,6 +181,7 @@ export function AdminProductEditor({
 
     const input = {
       name: name.trim(),
+      sku: skuValue,
       brand: brand.trim(),
       volumeMl: volumeValue,
       weightGrams: weightValue,
@@ -225,6 +241,27 @@ export function AdminProductEditor({
               onChange={(event) => setName(event.target.value)}
               required
             />
+          </div>
+
+          <div className="admin-field admin-product-form__wide">
+            <label htmlFor="product-sku">Código SKU</label>
+            <input
+              id="product-sku"
+              value={sku}
+              onChange={(event) =>
+                setSku(normalizeSkuInput(event.target.value))
+              }
+              placeholder="Ex.: nome-do-perfume"
+            />
+            <p className="admin-product-form__sku-hint">
+              Se ficar vazio, o código será gerado automaticamente a partir do
+              nome.
+            </p>
+            <p className="admin-product-form__sku-warning">
+              Importante: Esse mesmo código SKU também precisa ser cadastrado no
+              Bling de forma 100% idêntica (com as mesmas letras e traços) para
+              que a Nota Fiscal funcione automaticamente.
+            </p>
           </div>
 
           <div className="admin-field">
