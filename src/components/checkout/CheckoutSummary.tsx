@@ -4,28 +4,69 @@ import { getProductById } from '../../lib/catalog'
 import { useCart } from '../../hooks/useCart'
 import type {
   CheckoutSubmissionResult,
+  PaymentMethod,
   ShippingQuoteOption,
 } from '../../types/checkout'
 import type { Product } from '../../types/product'
 
 interface CheckoutSummaryProps {
+  paymentMethod: PaymentMethod
   isSubmitting: boolean
   submission: CheckoutSubmissionResult | null
   submitError: string | null
   selectedShipping: ShippingQuoteOption | null
+  onPaymentChange: (method: PaymentMethod) => void
+}
+
+const paymentLabels: Record<PaymentMethod, string> = {
+  pix: 'Pix',
+  debit: 'Cartão à vista (1x)',
+  credit: 'Crédito (até 3x)',
+}
+
+function unitPrice(product: Product, paymentMethod: PaymentMethod): number {
+  if (paymentMethod === 'debit') {
+    return product.debitPrice
+  }
+
+  if (paymentMethod === 'credit') {
+    return product.installmentTotal
+  }
+
+  return product.pixPrice
 }
 
 export function CheckoutSummary({
+  paymentMethod,
   isSubmitting,
   submission,
   submitError,
   selectedShipping,
+  onPaymentChange,
 }: CheckoutSummaryProps) {
-  const { lines, totalItems, installmentTotal } = useCart()
+  const {
+    lines,
+    totalItems,
+    subtotalPix,
+    subtotalDebit,
+    installmentTotal,
+  } = useCart()
 
-  const subtotal = installmentTotal
+  const subtotal =
+    paymentMethod === 'debit'
+      ? subtotalDebit
+      : paymentMethod === 'credit'
+        ? installmentTotal
+        : subtotalPix
   const shippingPrice = (selectedShipping?.priceCents ?? 0) / 100
   const total = subtotal + shippingPrice
+
+  const paymentOptions: { value: PaymentMethod; label: string; total: number }[] =
+    [
+      { value: 'pix', label: paymentLabels.pix, total: subtotalPix },
+      { value: 'debit', label: paymentLabels.debit, total: subtotalDebit },
+      { value: 'credit', label: paymentLabels.credit, total: installmentTotal },
+    ]
 
   const items = lines
     .map((line) => ({ line, product: getProductById(line.productId) }))
@@ -45,7 +86,7 @@ export function CheckoutSummary({
 
       <div className="checkout-summary__items">
         {items.map(({ line, product }) => {
-          const unit = product.installmentTotal
+          const unit = unitPrice(product, paymentMethod)
           const lineTotal = unit * line.quantity
 
           return (
@@ -78,7 +119,7 @@ export function CheckoutSummary({
 
       <div className="checkout-summary__totals">
         <div className="checkout-summary__row">
-          <span>Subtotal</span>
+          <span>Subtotal ({paymentLabels[paymentMethod]})</span>
           <strong>{formatCurrency(subtotal)}</strong>
         </div>
         <div className="checkout-summary__row">
@@ -104,9 +145,38 @@ export function CheckoutSummary({
             ? 'Frete selecionado e incluído no total.'
             : 'Selecione uma opção de frete para incluir no total.'}
         </p>
-        <p className="checkout-summary__note">
-          Preço padrão dos produtos. A forma de pagamento será escolhida na tela
-          do Mercado Pago.
+      </div>
+
+      <div className="checkout-summary__payment">
+        <p className="checkout-summary__payment-label">Forma de pagamento</p>
+        <div
+          className="checkout-summary__payment-options"
+          role="radiogroup"
+          aria-label="Forma de pagamento"
+        >
+          {paymentOptions.map((option) => (
+            <label
+              key={option.value}
+              className={`checkout-summary__payment-option${
+                paymentMethod === option.value ? ' is-selected' : ''
+              }`}
+            >
+              <input
+                type="radio"
+                name="checkout-payment-method"
+                value={option.value}
+                checked={paymentMethod === option.value}
+                onChange={() => onPaymentChange(option.value)}
+                disabled={isSubmitting || Boolean(submission)}
+              />
+              <span>{option.label}</span>
+              <strong>{formatCurrency(option.total)}</strong>
+            </label>
+          ))}
+        </div>
+        <p className="checkout-summary__payment-note">
+          O valor é atualizado conforme a forma escolhida. A cobrança acontece
+          somente na tela oficial do Mercado Pago.
         </p>
       </div>
 
@@ -123,7 +193,7 @@ export function CheckoutSummary({
       </button>
       <p className="checkout-summary__checkout-note">
         Você será redirecionado para o ambiente seguro do Mercado Pago para
-        escolher cartão, Pix, boleto ou outro meio disponível.
+        concluir o pagamento.
       </p>
 
       {submission ? (

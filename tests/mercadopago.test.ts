@@ -192,6 +192,7 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   const payload = buildMercadoPagoPreferencePayload({
     orderId: 42,
     orderNumber: 'NA-20261202-000042',
+    paymentMethod: 'credit',
     items: [
       {
         id: 'produto-1',
@@ -222,12 +223,21 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   assert.equal(payload.payer.name, 'Cliente')
   assert.equal(payload.payer.surname, 'Teste')
   assert.equal(payload.payer.email, 'cliente@example.com')
-  assert.deepEqual(payload.payment_methods, { installments: 3 })
+  assert.deepEqual(payload.payment_methods, {
+    installments: 3,
+    excluded_payment_types: [
+      { id: 'debit_card' },
+      { id: 'bank_transfer' },
+      { id: 'ticket' },
+      { id: 'prepaid_card' },
+      { id: 'atm' },
+    ],
+  })
   assert.equal(payload.expires, true)
 })
 
-test('preferência não envia exclusões de meios de pagamento', () => {
-  const payload = buildMercadoPagoPreferencePayload({
+test('preferência respeita os meios e parcelas de cada forma escolhida', () => {
+  const base = {
     orderId: 42,
     orderNumber: 'NA-1',
     items: [
@@ -248,16 +258,96 @@ test('preferência não envia exclusões de meios de pagamento', () => {
     },
     notificationUrl: webhookUrl,
     expiresAt: null,
+  }
+
+  const pix = buildMercadoPagoPreferencePayload({
+    ...base,
+    paymentMethod: 'pix',
+  })
+  const cashCard = buildMercadoPagoPreferencePayload({
+    ...base,
+    paymentMethod: 'cash_card',
+  })
+  const credit3x = buildMercadoPagoPreferencePayload({
+    ...base,
+    paymentMethod: 'credit_3x',
   })
 
-  assert.deepEqual(payload.payment_methods, { installments: 3 })
-  assert.equal('excluded_payment_types' in payload.payment_methods, false)
+  assert.deepEqual(pix.payment_methods, {
+    excluded_payment_types: [
+      { id: 'credit_card' },
+      { id: 'debit_card' },
+      { id: 'ticket' },
+      { id: 'prepaid_card' },
+      { id: 'atm' },
+    ],
+  })
+  assert.deepEqual(cashCard.payment_methods, {
+    installments: 1,
+    excluded_payment_types: [
+      { id: 'ticket' },
+      { id: 'atm' },
+      { id: 'bank_transfer' },
+      { id: 'prepaid_card' },
+    ],
+  })
+  assert.deepEqual(credit3x.payment_methods, {
+    installments: 3,
+    excluded_payment_types: [
+      { id: 'debit_card' },
+      { id: 'bank_transfer' },
+      { id: 'ticket' },
+      { id: 'prepaid_card' },
+      { id: 'atm' },
+    ],
+  })
+})
+
+test('preferencia aceita aliases legados debit e credit', () => {
+  const base = {
+    orderId: 42,
+    orderNumber: 'NA-1',
+    items: [
+      {
+        id: 'produto-1',
+        title: 'Perfume Teste',
+        quantity: 1,
+        unitPriceCents: 1000,
+      },
+    ],
+    shippingCents: 0,
+    payerName: 'Cliente Teste',
+    payerEmail: 'cliente@example.com',
+    backUrls: {
+      success: 'https://nahlaaya.vercel.app/pedido/sucesso',
+      failure: 'https://nahlaaya.vercel.app/pedido/falha',
+      pending: 'https://nahlaaya.vercel.app/pedido/pendente',
+    },
+    notificationUrl: webhookUrl,
+    expiresAt: null,
+  }
+
+  assert.equal(
+    buildMercadoPagoPreferencePayload({
+      ...base,
+      paymentMethod: 'debit',
+    }).payment_methods.installments,
+    1,
+  )
+  assert.equal(
+    buildMercadoPagoPreferencePayload({
+      ...base,
+      paymentMethod: 'credit',
+    }).payment_methods.installments,
+    3,
+  )
 })
 
 test('preferência retorna o motivo real de erro do Mercado Pago', async () => {
   const payload = buildMercadoPagoPreferencePayload({
     orderId: 42,
     orderNumber: 'NA-1',
+    paymentMethod: 'credit',
     items: [
       {
         id: 'produto-1',
@@ -312,6 +402,7 @@ test('preferência rejeita URL de retorno sem HTTPS', () => {
     buildMercadoPagoPreferencePayload({
       orderId: 42,
       orderNumber: 'NA-1',
+      paymentMethod: 'pix',
       items: [
         {
           id: 'produto-1',

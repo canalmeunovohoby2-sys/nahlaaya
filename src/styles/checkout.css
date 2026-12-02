@@ -991,6 +991,62 @@
   text-transform: uppercase;
 }
 
+.checkout-summary__payment-options {
+  display: grid;
+  gap: 7px;
+}
+
+.checkout-summary__payment-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.checkout-summary__payment-option:hover {
+  border-color: rgba(229, 167, 68, 0.65);
+}
+
+.checkout-summary__payment-option.is-selected {
+  border-color: var(--green-800);
+  background: rgba(243, 228, 173, 0.2);
+  box-shadow: inset 0 0 0 1px var(--green-800);
+}
+
+.checkout-summary__payment-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green-800);
+  cursor: pointer;
+}
+
+.checkout-summary__payment-option span {
+  flex: 1;
+  color: var(--green-900);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.checkout-summary__payment-option strong {
+  color: var(--green-900);
+  font-family: var(--font-number);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.checkout-summary__payment-option:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .checkout-summary__payment-select {
   width: 100%;
   height: 48px;
