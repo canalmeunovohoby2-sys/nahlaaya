@@ -1,3 +1,4 @@
+import { assertAllowedOrigin } from '../_shared/app-origin.ts'
 import {
   corsHeaders,
   handleOptions,
@@ -20,15 +21,6 @@ import {
 } from '../_shared/payment-reconciliation.ts'
 import { enforceRateLimit } from '../_shared/rate-limit.ts'
 import { getServiceClient } from '../_shared/supabase.ts'
-
-function assertAllowedOrigin(request: Request): void {
-  const allowedOrigin = Deno.env.get('APP_ORIGIN')?.trim()
-  const requestOrigin = request.headers.get('Origin')
-
-  if (allowedOrigin && requestOrigin && requestOrigin !== allowedOrigin) {
-    throw new HttpError(403, 'Origem não permitida.')
-  }
-}
 
 interface OrderRow {
   id: number

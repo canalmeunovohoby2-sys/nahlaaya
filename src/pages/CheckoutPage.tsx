@@ -244,7 +244,11 @@ export function CheckoutPage() {
       )
     }
 
-    saveOrderAccess(result.order.orderNumber, orderAccessToken)
+    saveOrderAccess(
+      result.order.orderNumber,
+      orderAccessToken,
+      result.order.id,
+    )
 
     const preference = await createMercadoPagoPreference(orderAccessToken)
 

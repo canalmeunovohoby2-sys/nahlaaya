@@ -2,24 +2,23 @@ const ORDER_ACCESS_STORAGE_KEY = 'nahla-aya.order-access.v1'
 
 interface StoredOrderAccess {
   orderNumber: string
+  orderId?: number
   token: string
 }
 
-function readStorage(): Storage | null {
+function getStorage(kind: 'session' | 'local'): Storage | null {
   if (typeof window === 'undefined') {
     return null
   }
 
   try {
-    return window.sessionStorage
+    return kind === 'session' ? window.sessionStorage : window.localStorage
   } catch {
     return null
   }
 }
 
-function readAll(): StoredOrderAccess[] {
-  const storage = readStorage()
-
+function readAll(storage: Storage | null): StoredOrderAccess[] {
   if (!storage) {
     return []
   }
@@ -53,9 +52,7 @@ function readAll(): StoredOrderAccess[] {
   }
 }
 
-function writeAll(entries: StoredOrderAccess[]): void {
-  const storage = readStorage()
-
+function writeAll(storage: Storage | null, entries: StoredOrderAccess[]): void {
   if (!storage) {
     return
   }
@@ -63,14 +60,18 @@ function writeAll(entries: StoredOrderAccess[]): void {
   try {
     storage.setItem(
       ORDER_ACCESS_STORAGE_KEY,
-      JSON.stringify(entries.slice(-10)),
+      JSON.stringify(entries.slice(-20)),
     )
   } catch {
-    // sessionStorage pode estar indisponível.
+    // Storage pode estar indisponível em contextos restritos.
   }
 }
 
-export function saveOrderAccess(orderNumber: string, token: string): void {
+export function saveOrderAccess(
+  orderNumber: string,
+  token: string,
+  orderId?: number,
+): void {
   const normalizedOrder = orderNumber.trim()
   const normalizedToken = token.trim()
 
@@ -78,14 +79,21 @@ export function saveOrderAccess(orderNumber: string, token: string): void {
     return
   }
 
-  const current = readAll().filter(
-    (entry) => entry.orderNumber !== normalizedOrder,
-  )
+  const entry: StoredOrderAccess = {
+    orderNumber: normalizedOrder,
+    token: normalizedToken,
+    ...(Number.isSafeInteger(orderId) && Number(orderId) > 0
+      ? { orderId: Number(orderId) }
+      : {}),
+  }
 
-  writeAll([
-    ...current,
-    { orderNumber: normalizedOrder, token: normalizedToken },
-  ])
+  for (const storage of [getStorage('session'), getStorage('local')]) {
+    const current = readAll(storage).filter(
+      (item) => item.orderNumber !== normalizedOrder,
+    )
+
+    writeAll(storage, [...current, entry])
+  }
 }
 
 export function readOrderAccess(orderNumber: string): string | null {
@@ -95,8 +103,15 @@ export function readOrderAccess(orderNumber: string): string | null {
     return null
   }
 
-  return (
-    readAll().find((entry) => entry.orderNumber === normalizedOrder)?.token ??
-    null
-  )
+  for (const storage of [getStorage('session'), getStorage('local')]) {
+    const token = readAll(storage).find(
+      (entry) => entry.orderNumber === normalizedOrder,
+    )?.token
+
+    if (token) {
+      return token
+    }
+  }
+
+  return null
 }

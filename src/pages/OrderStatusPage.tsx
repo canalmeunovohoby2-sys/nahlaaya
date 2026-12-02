@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCart } from '../hooks/useCart'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { getMercadoPagoStatusLabel, isFinalMercadoPagoStatus } from '../lib/mercadopago'
-import { readOrderAccess } from '../lib/order-status'
+import { getMercadoPagoStatusLabel } from '../lib/mercadopago'
+import { readOrderAccess, saveOrderAccess } from '../lib/order-status'
 import { buildWhatsAppUrl } from '../lib/whatsapp'
 import { getMercadoPagoPaymentStatus } from '../services/mercadopago'
 import type { MercadoPagoPayment } from '../types/checkout'
@@ -29,6 +29,16 @@ function isFailure(status: string | null): boolean {
   )
 }
 
+function isOrderTerminal(payment: MercadoPagoPayment): boolean {
+  return (
+    payment.orderStatus === 'paid' ||
+    payment.orderStatus === 'cancelled' ||
+    payment.orderStatus === 'failed' ||
+    payment.paymentReconciliationStatus === 'stock_unavailable' ||
+    isFailure(payment.status)
+  )
+}
+
 export function OrderStatusPage({ kind }: OrderStatusPageProps) {
   const [searchParams] = useSearchParams()
   const { clearCart } = useCart()
@@ -46,7 +56,24 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
     ''
   const [payment, setPayment] = useState<MercadoPagoPayment | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const orderAccessToken = readOrderAccess(orderNumber)
+  const tokenFromUrl = searchParams.get('token')?.trim() ?? ''
+  const orderAccessToken = tokenFromUrl || readOrderAccess(orderNumber)
+
+  useEffect(() => {
+    if (!tokenFromUrl || !orderNumber) {
+      return
+    }
+
+    saveOrderAccess(orderNumber, tokenFromUrl)
+
+    const url = new URL(window.location.href)
+    url.searchParams.delete('token')
+    window.history.replaceState(
+      {},
+      '',
+      `${url.pathname}${url.search}${url.hash}`,
+    )
+  }, [orderNumber, tokenFromUrl])
 
   usePageTitle(
     kind === 'success'
@@ -78,7 +105,7 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
         setPayment(next)
         setLoadError(null)
 
-        if (isFinalMercadoPagoStatus(next.status) && timer) {
+        if (isOrderTerminal(next) && timer) {
           window.clearInterval(timer)
           timer = undefined
         }
@@ -95,11 +122,9 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
 
     void load()
 
-    if (paymentId) {
-      timer = window.setInterval(() => {
-        void load()
-      }, POLL_INTERVAL_MS)
-    }
+    timer = window.setInterval(() => {
+      void load()
+    }, POLL_INTERVAL_MS)
 
     return () => {
       active = false

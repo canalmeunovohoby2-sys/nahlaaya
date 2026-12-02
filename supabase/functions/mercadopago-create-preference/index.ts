@@ -6,6 +6,10 @@ import {
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
 import {
+  assertAllowedOrigin,
+  resolveAppOrigin,
+} from '../_shared/app-origin.ts'
+import {
   corsHeaders,
   handleOptions,
   HttpError,
@@ -43,21 +47,6 @@ interface OrderItemRow {
   unit_pix_cents: number
   unit_debit_cents: number
   unit_installment_cents: number
-}
-
-function assertAllowedOrigin(request: Request): void {
-  const allowedOrigin = Deno.env.get('APP_ORIGIN')?.trim()
-  const requestOrigin = request.headers.get('Origin')
-
-  if (allowedOrigin && requestOrigin && requestOrigin !== allowedOrigin) {
-    throw new HttpError(403, 'Origem não permitida.')
-  }
-}
-
-const PUBLIC_APP_ORIGIN = 'https://nahlaaya.vercel.app'
-
-function resolveAppOrigin(): string {
-  return PUBLIC_APP_ORIGIN
 }
 
 function resolveWebhookUrl(): string {
@@ -222,8 +211,9 @@ Deno.serve(async (request) => {
       )
     }
 
-    const appOrigin = resolveAppOrigin()
+    const appOrigin = resolveAppOrigin(request)
     const orderQuery = encodeURIComponent(order.order_number)
+    const tokenQuery = encodeURIComponent(orderAccessToken)
     const preferencePayload = buildMercadoPagoPreferencePayload({
       orderId: order.id,
       orderNumber: order.order_number,
@@ -233,9 +223,9 @@ Deno.serve(async (request) => {
       payerName: customer.full_name,
       payerEmail: customer.email,
       backUrls: {
-        success: `${appOrigin}/pedido/sucesso?order=${orderQuery}`,
-        failure: `${appOrigin}/pedido/falha?order=${orderQuery}`,
-        pending: `${appOrigin}/pedido/pendente?order=${orderQuery}`,
+        success: `${appOrigin}/pedido/sucesso?order=${orderQuery}&token=${tokenQuery}`,
+        failure: `${appOrigin}/pedido/falha?order=${orderQuery}&token=${tokenQuery}`,
+        pending: `${appOrigin}/pedido/pendente?order=${orderQuery}&token=${tokenQuery}`,
       },
       notificationUrl: resolveWebhookUrl(),
       expiresAt: order.reservation_expires_at,
