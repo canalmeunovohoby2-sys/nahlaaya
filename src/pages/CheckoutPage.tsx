@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { CheckoutField } from '../components/checkout/CheckoutField'
-import { CheckoutPaymentStep } from '../components/checkout/CheckoutPaymentStep'
 import { CheckoutShipping } from '../components/checkout/CheckoutShipping'
 import { CheckoutSummary } from '../components/checkout/CheckoutSummary'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -13,7 +12,6 @@ import {
   buildCheckoutPayload,
   emptyCheckoutForm,
   formatCep,
-  formatCpf,
   formatPhone,
   onlyDigits,
   validateCheckoutForm,
@@ -24,14 +22,15 @@ import {
   readSavedCheckout,
   writeSavedCheckout,
 } from '../lib/checkout-storage'
+import { saveOrderAccess } from '../lib/order-status'
 import type {
   CheckoutErrors,
   CheckoutFormField,
   CheckoutFormValues,
 } from '../lib/checkout'
 import { submitCheckout } from '../services/checkout'
+import { createMercadoPagoPreference } from '../services/mercadopago'
 import { requestShippingQuote } from '../services/shipping'
-import { formatCurrency, formatInstallment } from '../lib/format'
 import type {
   CheckoutSubmissionResult,
   PaymentMethod,
@@ -41,14 +40,7 @@ import type {
 export function CheckoutPage() {
   usePageTitle('Checkout')
 
-  const {
-    lines,
-    totalItems,
-    subtotalPix,
-    subtotalDebit,
-    installmentTotal,
-    hasUnavailableItems,
-  } = useCart()
+  const { lines, totalItems, hasUnavailableItems } = useCart()
 
   const [form, setForm] = useState<CheckoutFormValues>(() =>
     readSavedCheckout() ?? emptyCheckoutForm,
@@ -161,9 +153,7 @@ export function CheckoutPage() {
 
     let nextValue = value
 
-    if (field === 'cpf') {
-      nextValue = formatCpf(value)
-    } else if (field === 'cep') {
+    if (field === 'cep') {
       nextValue = formatCep(value)
       resetShippingQuote()
     } else if (field === 'phone') {
@@ -183,6 +173,10 @@ export function CheckoutPage() {
   }
 
   function handleClearSavedData() {
+    if (submission) {
+      return
+    }
+
     if (
       !window.confirm(
         'Limpar os dados salvos deste navegador? Os campos serão esvaziados.',
@@ -200,19 +194,29 @@ export function CheckoutPage() {
   }
 
   function handlePaymentChange(method: PaymentMethod) {
+    if (submission) {
+      return
+    }
+
     setPaymentMethod(method)
-    setSubmission(null)
     setSubmitError(null)
   }
 
   function handleShippingChange(id: string) {
+    if (submission) {
+      return
+    }
+
     setSelectedShippingId(id)
     setShippingError(null)
-    setSubmission(null)
     setSubmitError(null)
   }
 
   function handleCalculateShipping() {
+    if (submission) {
+      return
+    }
+
     const cep = onlyDigits(form.cep)
 
     if (cep.length !== 8) {
@@ -228,8 +232,47 @@ export function CheckoutPage() {
   const selectedShipping =
     shippingOptions.find((option) => option.id === selectedShippingId) ?? null
 
+  async function redirectToMercadoPago(result: CheckoutSubmissionResult) {
+    const orderAccessToken = result.orderAccessToken?.trim()
+
+    if (!orderAccessToken) {
+      throw new Error(
+        'Não foi possível autorizar o pagamento. Refaça o checkout.',
+      )
+    }
+
+    saveOrderAccess(result.order.orderNumber, orderAccessToken)
+
+    const preference = await createMercadoPagoPreference(orderAccessToken)
+
+    window.location.assign(preference.initPoint)
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (isSubmitting) {
+      return
+    }
+
+    if (submission) {
+      setIsSubmitting(true)
+      setSubmitError(null)
+
+      try {
+        await redirectToMercadoPago(submission)
+      } catch (error) {
+        setSubmitError(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível abrir o Mercado Pago.',
+        )
+      } finally {
+        setIsSubmitting(false)
+      }
+
+      return
+    }
 
     const validation = validateCheckoutForm(form)
     setErrors(validation)
@@ -262,11 +305,12 @@ export function CheckoutPage() {
       )
       const result = await submitCheckout(payload)
       setSubmission(result)
+      await redirectToMercadoPago(result)
     } catch (error) {
       setSubmitError(
         error instanceof Error
           ? error.message
-          : 'Não foi possível registrar o pedido.',
+          : 'Não foi possível iniciar o pagamento.',
       )
     } finally {
       setIsSubmitting(false)
@@ -278,7 +322,7 @@ export function CheckoutPage() {
       <PageHeader
         eyebrow="Finalização"
         title="Checkout"
-        description="Confirme seus dados de contato, endereço e forma de pagamento."
+        description="Confirme seus dados de entrega e finalize o pagamento no Mercado Pago."
         crumbs={[
           { label: 'Início', to: '/' },
           { label: 'Sacola', to: '/carrinho' },
@@ -327,16 +371,6 @@ export function CheckoutPage() {
                       fullWidth
                     />
                     <CheckoutField
-                      id="checkout-cpf"
-                      label="CPF"
-                      value={form.cpf}
-                      onChange={(value) => handleFieldChange('cpf', value)}
-                      error={errors.cpf}
-                      inputMode="numeric"
-                      maxLength={14}
-                      placeholder="000.000.000-00"
-                    />
-                    <CheckoutField
                       id="checkout-phone"
                       label="WhatsApp com DDD"
                       value={form.phone}
@@ -360,6 +394,10 @@ export function CheckoutPage() {
                       fullWidth
                     />
                   </div>
+
+                  <p className="checkout-panel__note">
+                    O CPF será solicitado pelo Mercado Pago na tela de pagamento.
+                  </p>
                 </section>
 
                 <section className="checkout-panel" aria-labelledby="address-title">
@@ -483,97 +521,6 @@ export function CheckoutPage() {
                   onCalculate={handleCalculateShipping}
                   onSelect={handleShippingChange}
                 />
-
-                <section className="checkout-panel" aria-labelledby="payment-title">
-                  <div className="checkout-panel__heading">
-                    <span className="checkout-panel__index">04</span>
-                    <div>
-                      <h2 id="payment-title">Forma de pagamento</h2>
-                      <p>Escolha como deseja pagar pelos produtos.</p>
-                    </div>
-                  </div>
-
-                  <div
-                    className="checkout-payment-options"
-                    role="radiogroup"
-                    aria-label="Forma de pagamento"
-                  >
-                    <label
-                      className={`checkout-payment-card${
-                        paymentMethod === 'pix' ? ' is-selected' : ''
-                      }`}
-                    >
-                      <span className="checkout-payment-card__top">
-                        <span>Pix</span>
-                        <span>À vista</span>
-                      </span>
-                      <input
-                        type="radio"
-                        name="payment"
-                        disabled={Boolean(submission)}
-                        value="pix"
-                        checked={paymentMethod === 'pix'}
-                        onChange={() => handlePaymentChange('pix')}
-                      />
-                      <strong>{formatCurrency(subtotalPix)}</strong>
-                      <span className="checkout-payment-card__note">no Pix</span>
-                    </label>
-
-                    <label
-                      className={`checkout-payment-card${
-                        paymentMethod === 'debit' ? ' is-selected' : ''
-                      }`}
-                    >
-                      <span className="checkout-payment-card__top">
-                        <span>Débito</span>
-                        <span>Cartão</span>
-                      </span>
-                      <input
-                        type="radio"
-                        name="payment"
-                        disabled={Boolean(submission)}
-                        value="debit"
-                        checked={paymentMethod === 'debit'}
-                        onChange={() => handlePaymentChange('debit')}
-                      />
-                      <strong>{formatCurrency(subtotalDebit)}</strong>
-                      <span className="checkout-payment-card__note">
-                        no débito
-                      </span>
-                    </label>
-
-                    <label
-                      className={`checkout-payment-card${
-                        paymentMethod === 'credit' ? ' is-selected' : ''
-                      }`}
-                    >
-                      <span className="checkout-payment-card__top">
-                        <span>Crédito</span>
-                        <span>Em 3x</span>
-                      </span>
-                      <input
-                        type="radio"
-                        name="payment"
-                        disabled={Boolean(submission)}
-                        value="credit"
-                        checked={paymentMethod === 'credit'}
-                        onChange={() => handlePaymentChange('credit')}
-                      />
-                      <strong>{formatCurrency(installmentTotal)}</strong>
-                      <span className="checkout-payment-card__note">
-                        ou{' '}
-                        <span className="checkout-payment-card__monetary">
-                          {formatInstallment(installmentTotal)}
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-
-                  <p className="checkout-panel__note">
-                    Nenhuma cobrança é realizada nesta etapa. O pagamento será
-                    processado somente após a integração com o Mercado Pago.
-                  </p>
-                </section>
               </div>
 
               <CheckoutSummary
@@ -582,19 +529,10 @@ export function CheckoutPage() {
                 submission={submission}
                 submitError={submitError}
                 selectedShipping={selectedShipping}
+                onPaymentChange={handlePaymentChange}
               />
             </div>
           </form>
-
-          {submission ? (
-            <CheckoutPaymentStep
-              order={submission}
-              paymentMethod={paymentMethod}
-              payerName={form.fullName}
-              payerEmail={form.email}
-              payerCpf={form.cpf}
-            />
-          ) : null}
         </div>
       </section>
     </div>

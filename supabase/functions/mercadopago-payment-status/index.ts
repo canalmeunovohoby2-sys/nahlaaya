@@ -100,16 +100,18 @@ Deno.serve(async (request) => {
     }
 
     const order = orderData as OrderRow
+    const storedPaymentId =
+      order.payment_reference?.replace(/^mercadopago:/, '') ?? ''
 
     if (
       requestedPaymentId &&
-      order.payment_reference &&
-      requestedPaymentId !== order.payment_reference
+      storedPaymentId &&
+      requestedPaymentId !== storedPaymentId
     ) {
       throw new HttpError(409, 'Pagamento não corresponde ao pedido.')
     }
 
-    const paymentId = requestedPaymentId || order.payment_reference || ''
+    const paymentId = requestedPaymentId || storedPaymentId
 
     if (!paymentId) {
       throw new HttpError(404, 'Pagamento ainda não iniciado.')

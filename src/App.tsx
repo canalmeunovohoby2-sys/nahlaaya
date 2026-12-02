@@ -20,6 +20,7 @@ import { MarcasPage } from './pages/MarcasPage'
 import { MasculinosPage } from './pages/MasculinosPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OfertasPage } from './pages/OfertasPage'
+import { OrderStatusPage } from './pages/OrderStatusPage'
 import { PerfumesPage } from './pages/PerfumesPage'
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 import { ProductPage } from './pages/ProductPage'
@@ -59,6 +60,18 @@ function App() {
               <Route path="produto/:slug" element={<ProductPage />} />
               <Route path="carrinho" element={<CartPage />} />
               <Route path="checkout" element={<CheckoutPage />} />
+              <Route
+                path="pedido/sucesso"
+                element={<OrderStatusPage kind="success" />}
+              />
+              <Route
+                path="pedido/falha"
+                element={<OrderStatusPage kind="failure" />}
+              />
+              <Route
+                path="pedido/pendente"
+                element={<OrderStatusPage kind="pending" />}
+              />
               <Route path="politica-de-privacidade" element={<PrivacyPolicyPage />} />
               <Route path="trocas-e-devolucoes" element={<ExchangesPage />} />
               <Route path="politica-de-entrega" element={<ShippingPage />} />

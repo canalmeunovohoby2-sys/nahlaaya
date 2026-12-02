@@ -9,7 +9,6 @@ import type { CartLine } from './cart'
 import {
   brazilianStates,
   isValidCep,
-  isValidCpf,
   isValidEmail,
   isValidPhone,
   onlyDigits,
@@ -72,10 +71,6 @@ export function validateCheckoutForm(
 
   if (values.fullName.trim().length < 3) {
     errors.fullName = 'Informe o nome completo.'
-  }
-
-  if (!isValidCpf(values.cpf)) {
-    errors.cpf = 'Informe um CPF válido.'
   }
 
   if (!isValidEmail(values.email)) {

@@ -15,6 +15,7 @@ interface CheckoutSummaryProps {
   submission: CheckoutSubmissionResult | null
   submitError: string | null
   selectedShipping: ShippingQuoteOption | null
+  onPaymentChange: (method: PaymentMethod) => void
 }
 
 const paymentLabels: Record<PaymentMethod, string> = {
@@ -41,6 +42,7 @@ export function CheckoutSummary({
   submission,
   submitError,
   selectedShipping,
+  onPaymentChange,
 }: CheckoutSummaryProps) {
   const {
     lines,
@@ -143,19 +145,50 @@ export function CheckoutSummary({
         ) : null}
       </div>
 
+      <div className="checkout-summary__payment">
+        <label
+          className="checkout-summary__payment-label"
+          htmlFor="checkout-payment-method"
+        >
+          Forma de pagamento
+        </label>
+        <select
+          id="checkout-payment-method"
+          className="checkout-summary__payment-select"
+          value={paymentMethod}
+          onChange={(event) =>
+            onPaymentChange(event.target.value as PaymentMethod)
+          }
+          disabled={isSubmitting || Boolean(submission)}
+        >
+          <option value="pix">Pix — {formatCurrency(subtotalPix)}</option>
+          <option value="debit">
+            Débito — {formatCurrency(subtotalDebit)}
+          </option>
+          <option value="credit">
+            Crédito em 3x — {formatCurrency(installmentTotal)}
+          </option>
+        </select>
+        <p className="checkout-summary__payment-note">
+          O valor escolhido será enviado ao Mercado Pago. A cobrança acontece
+          somente na tela oficial do Mercado Pago.
+        </p>
+      </div>
+
       <button
         type="submit"
         className="btn btn--primary btn--block checkout-summary__submit"
-        disabled={isSubmitting || Boolean(submission) || !selectedShipping}
+        disabled={isSubmitting || !selectedShipping}
       >
         {isSubmitting
-          ? 'Enviando pedido...'
+          ? 'Abrindo Mercado Pago...'
           : submission
-            ? 'Pedido registrado'
-            : 'Finalizar pedido'}
+            ? 'Tentar pagar novamente'
+            : 'Pagar com Mercado Pago'}
       </button>
       <p className="checkout-summary__checkout-note">
-        A confirmação definitiva do pagamento é feita pelo webhook do Mercado Pago.
+        Você será redirecionado para o ambiente seguro do Mercado Pago. A
+        confirmação definitiva é registrada pelo webhook.
       </p>
 
       {submission ? (
@@ -163,13 +196,13 @@ export function CheckoutSummary({
           <strong>Pedido registrado</strong>
           <span>Número {submission.order.orderNumber}</span>
           <p>{submission.message}</p>
-          <p>Continue na etapa de pagamento abaixo.</p>
+          <p>Clique em “Tentar pagar novamente” para abrir o Mercado Pago.</p>
         </div>
       ) : null}
 
       {submitError ? (
         <div className="checkout-summary__error-panel" role="alert">
-          <strong>Não foi possível finalizar</strong>
+          <strong>Não foi possível abrir o pagamento</strong>
           <p>{submitError}</p>
         </div>
       ) : null}

@@ -1,4 +1,7 @@
-import type { MercadoPagoPayment } from '../types/checkout'
+import type {
+  MercadoPagoPayment,
+  MercadoPagoPreference,
+} from '../types/checkout'
 import {
   supabaseAnonKey,
   supabaseUrl,
@@ -93,6 +96,38 @@ export async function createMercadoPagoPayment(
 
   if (!payload?.paymentId) {
     throw new Error('Resposta inválida ao criar o pagamento.')
+  }
+
+  return payload
+}
+
+export async function createMercadoPagoPreference(
+  orderAccessToken: string,
+): Promise<MercadoPagoPreference> {
+  const { baseUrl, anonKey } = requireConfig()
+  const response = await fetch(
+    `${baseUrl}/functions/v1/mercadopago-create-preference`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ orderAccessToken }),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | MercadoPagoPreference
+    | null
+
+  if (!payload?.initPoint) {
+    throw new Error('Resposta inválida ao criar a preferência de pagamento.')
   }
 
   return payload

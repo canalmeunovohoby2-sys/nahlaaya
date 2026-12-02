@@ -43,6 +43,68 @@ export interface MercadoPagoPaymentPayload {
   installments?: number
 }
 
+export interface MercadoPagoPreferenceItemInput {
+  id: string
+  title: string
+  quantity: number
+  unitPriceCents: number
+}
+
+export interface MercadoPagoPreferenceInput {
+  orderId: number
+  orderNumber: string
+  paymentMethod: 'pix' | 'debit' | 'credit'
+  items: MercadoPagoPreferenceItemInput[]
+  shippingCents: number
+  payerName: string
+  payerEmail: string
+  backUrls: {
+    success: string
+    failure: string
+    pending: string
+  }
+  notificationUrl: string
+  expiresAt: string | null
+}
+
+export interface MercadoPagoPreferencePayload {
+  items: Array<{
+    id: string
+    title: string
+    quantity: number
+    unit_price: number
+    currency_id: 'BRL'
+  }>
+  shipments: {
+    cost: number
+    mode: 'not_specified'
+  }
+  payer: {
+    name: string
+    email: string
+  }
+  back_urls: {
+    success: string
+    failure: string
+    pending: string
+  }
+  auto_return: 'approved'
+  external_reference: string
+  notification_url: string
+  statement_descriptor: string
+  metadata: {
+    order_id: number
+    order_number: string
+  }
+  expires?: boolean
+  expiration_date_to?: string
+  payment_methods?: {
+    installments: number
+    excluded_payment_types: Array<{ id: string }>
+    excluded_payment_methods: Array<{ id: string }>
+  }
+}
+
 export interface PixPaymentData {
   qrCode: string | null
   qrCodeBase64: string | null
@@ -183,6 +245,126 @@ export function buildMercadoPagoPaymentPayload(
     payload.payment_method_id = card.paymentMethodId.trim()
   } else if (order.paymentMethod === 'debit') {
     throw new HttpError(422, 'Modalidade do cartão de débito não informada.')
+  }
+
+  return payload
+}
+
+export function buildMercadoPagoPreferencePayload(
+  input: MercadoPagoPreferenceInput,
+): MercadoPagoPreferencePayload {
+  if (!Number.isSafeInteger(input.orderId) || input.orderId <= 0) {
+    throw new HttpError(400, 'Pedido inválido.')
+  }
+
+  if (!input.orderNumber.trim()) {
+    throw new HttpError(422, 'Número do pedido não informado.')
+  }
+
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    throw new HttpError(422, 'Pedido sem itens para pagamento.')
+  }
+
+  const items = input.items.map((item) => {
+    if (!item.id.trim() || !item.title.trim()) {
+      throw new HttpError(422, 'Item do pedido inválido.')
+    }
+
+    if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
+      throw new HttpError(422, 'Quantidade do item inválida.')
+    }
+
+    if (!Number.isSafeInteger(item.unitPriceCents) || item.unitPriceCents <= 0) {
+      throw new HttpError(422, 'Valor do item inválido.')
+    }
+
+    return {
+      id: item.id.trim(),
+      title: item.title.trim(),
+      quantity: item.quantity,
+      unit_price: Number((item.unitPriceCents / 100).toFixed(2)),
+      currency_id: 'BRL' as const,
+    }
+  })
+
+  if (!Number.isSafeInteger(input.shippingCents) || input.shippingCents < 0) {
+    throw new HttpError(422, 'Valor do frete inválido.')
+  }
+
+  const itemsTotalCents = input.items.reduce(
+    (total, item) => total + item.unitPriceCents * item.quantity,
+    0,
+  )
+
+  if (itemsTotalCents + input.shippingCents <= 0) {
+    throw new HttpError(422, 'Valor total do pedido inválido.')
+  }
+
+  const email = input.payerEmail.trim().toLowerCase()
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new HttpError(422, 'E-mail do comprador inválido.')
+  }
+
+  const urls = [
+    input.backUrls.success,
+    input.backUrls.failure,
+    input.backUrls.pending,
+    input.notificationUrl,
+  ]
+
+  if (urls.some((url) => !url.startsWith('https://'))) {
+    throw new HttpError(422, 'URL de retorno ou webhook inválida.')
+  }
+
+  const excludedPaymentTypes: Record<
+    MercadoPagoPreferenceInput['paymentMethod'],
+    string[]
+  > = {
+    pix: ['credit_card', 'debit_card', 'ticket', 'atm'],
+    debit: ['credit_card', 'bank_transfer', 'ticket', 'atm'],
+    credit: ['debit_card', 'bank_transfer', 'ticket', 'atm'],
+  }
+
+  const payload: MercadoPagoPreferencePayload = {
+    items,
+    shipments: {
+      cost: Number((input.shippingCents / 100).toFixed(2)),
+      mode: 'not_specified',
+    },
+    payer: {
+      name: input.payerName.trim(),
+      email,
+    },
+    back_urls: {
+      success: input.backUrls.success,
+      failure: input.backUrls.failure,
+      pending: input.backUrls.pending,
+    },
+    auto_return: 'approved',
+    external_reference: String(input.orderId),
+    notification_url: input.notificationUrl,
+    statement_descriptor: 'NAHLA AYA',
+    metadata: {
+      order_id: input.orderId,
+      order_number: input.orderNumber.trim(),
+    },
+    payment_methods: {
+      installments: 3,
+      excluded_payment_types: excludedPaymentTypes[input.paymentMethod].map(
+        (id) => ({ id }),
+      ),
+      excluded_payment_methods: [{ id: 'account_money' }],
+    },
+  }
+
+  if (input.expiresAt) {
+    const expiresAt = new Date(input.expiresAt)
+
+    if (!Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() > Date.now()) {
+      payload.expires = true
+      payload.expiration_date_to = expiresAt.toISOString()
+    }
   }
 
   return payload
@@ -407,13 +589,25 @@ export function paymentMatchesOrder(
 ): boolean {
   const reference = String(payment.external_reference ?? '')
   const amount = Number(payment.transaction_amount)
+  const installments = Number(payment.installments)
 
-  return (
-    reference === String(orderId) &&
-    payment.currency_id === 'BRL' &&
-    Number.isFinite(amount) &&
-    Math.round(amount * 100) === totalCents
-  )
+  if (
+    reference !== String(orderId) ||
+    payment.currency_id !== 'BRL' ||
+    !Number.isFinite(amount)
+  ) {
+    return false
+  }
+
+  const amountCents = Math.round(amount * 100)
+
+  // Parcelamento com juros pode elevar o valor pago acima do total do pedido.
+  // Nunca aceitamos pagamento abaixo do total.
+  if (Number.isFinite(installments) && installments > 1) {
+    return amountCents >= totalCents
+  }
+
+  return amountCents === totalCents
 }
 
 function parseSignatureHeader(
@@ -499,6 +693,102 @@ export async function verifyMercadoPagoWebhookSignature(
   // Não aplicamos janela curta de tempo: o Mercado Pago pode reenviar
   // notificações legítimas. A idempotência do pedido/evento cobre reenvios.
   return constantTimeEqualHex(computed, parsed.v1)
+}
+
+export function readMercadoPagoPreferenceId(
+  preference: Record<string, unknown>,
+): string | null {
+  const value = preference.id
+
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return null
+  }
+
+  const normalized = String(value).trim()
+  return normalized || null
+}
+
+export function readMercadoPagoPreferenceCheckoutUrl(
+  preference: Record<string, unknown>,
+): string | null {
+  const initPoint =
+    typeof preference.init_point === 'string' ? preference.init_point.trim() : ''
+  const sandboxInitPoint =
+    typeof preference.sandbox_init_point === 'string'
+      ? preference.sandbox_init_point.trim()
+      : ''
+  const url = initPoint || sandboxInitPoint
+
+  return url.startsWith('https://') ? url : null
+}
+
+export async function createMercadoPagoPreference(
+  config: MercadoPagoConfig,
+  payload: MercadoPagoPreferencePayload,
+  idempotencyKey: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Record<string, unknown>> {
+  if (!config.accessToken || !idempotencyKey.trim()) {
+    throw new HttpError(503, 'Mercado Pago não configurado.')
+  }
+
+  const response = await fetchImpl(
+    'https://api.mercadopago.com/checkout/preferences',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.accessToken}`,
+        'Content-Type': 'application/json',
+        'X-Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    },
+  )
+
+  const data = (await response.json().catch(() => null)) as
+    | Record<string, unknown>
+    | null
+
+  if (!response.ok || !data) {
+    throw new HttpError(
+      502,
+      'Não foi possível criar a preferência no Mercado Pago.',
+    )
+  }
+
+  return data
+}
+
+export async function getMercadoPagoPreference(
+  config: MercadoPagoConfig,
+  preferenceId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Record<string, unknown>> {
+  if (!config.accessToken || !preferenceId.trim()) {
+    throw new HttpError(503, 'Mercado Pago não configurado.')
+  }
+
+  const response = await fetchImpl(
+    `https://api.mercadopago.com/checkout/preferences/${encodeURIComponent(preferenceId)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${config.accessToken}`,
+      },
+    },
+  )
+
+  const data = (await response.json().catch(() => null)) as
+    | Record<string, unknown>
+    | null
+
+  if (!response.ok || !data) {
+    throw new HttpError(
+      502,
+      'Não foi possível consultar a preferência no Mercado Pago.',
+    )
+  }
+
+  return data
 }
 
 export async function createMercadoPagoPayment(

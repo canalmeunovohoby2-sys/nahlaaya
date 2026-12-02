@@ -59,6 +59,13 @@ export interface MercadoPagoPayment {
   ticketUrl: string | null
 }
 
+export interface MercadoPagoPreference {
+  provider: 'mercadopago'
+  preferenceId: string
+  initPoint: string
+  orderNumber: string
+}
+
 export interface ShippingQuoteRequest {
   cep: string
   items: CheckoutItem[]

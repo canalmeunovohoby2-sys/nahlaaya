@@ -156,8 +156,9 @@ export function MercadoPagoIntegrationCard() {
           <p className="admin-eyebrow">Pagamentos</p>
           <h2>Mercado Pago</h2>
           <p className="admin-card__hint">
-            Cadastre as credenciais da conta para preparar Pix e cartões com
-            segurança. Nenhuma cobrança é feita nesta tela.
+            Cadastre as credenciais da conta para usar o Checkout Pro. O cliente
+            paga na tela oficial do Mercado Pago. Nenhuma cobrança é feita nesta
+            tela.
           </p>
         </div>
         <span className={statusClass(settings?.status ?? 'awaiting_credentials')}>

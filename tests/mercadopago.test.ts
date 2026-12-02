@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   approvedRefundTotalCents,
   buildMercadoPagoPaymentPayload,
+  buildMercadoPagoPreferencePayload,
   buildPaymentEventDedupeKey,
   buildPublicPaymentResponse,
   buildRefundEventReference,
@@ -31,6 +32,7 @@ import {
   signOrderAccessToken,
   verifyOrderAccessToken,
 } from '../supabase/functions/_shared/order-access.ts'
+import { normalizeCheckoutPayload } from '../supabase/functions/_shared/validation.ts'
 
 const webhookUrl = 'https://example.supabase.co/functions/v1/mercadopago-webhook'
 
@@ -183,6 +185,100 @@ test('cartão exige tokenização e respeita o limite de três parcelas', () => 
       { token: 'unit-test-card-token' },
     ),
   )
+})
+
+test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () => {
+  const payload = buildMercadoPagoPreferencePayload({
+    orderId: 42,
+    orderNumber: 'NA-20261202-000042',
+    paymentMethod: 'pix',
+    items: [
+      {
+        id: 'produto-1',
+        title: 'Perfume Teste',
+        quantity: 2,
+        unitPriceCents: 4500,
+      },
+    ],
+    shippingCents: 1990,
+    payerName: 'Cliente Teste',
+    payerEmail: 'CLIENTE@EXAMPLE.COM',
+    backUrls: {
+      success: 'https://nahlaaya.vercel.app/pedido/sucesso?order=NA-1',
+      failure: 'https://nahlaaya.vercel.app/pedido/falha?order=NA-1',
+      pending: 'https://nahlaaya.vercel.app/pedido/pendente?order=NA-1',
+    },
+    notificationUrl: webhookUrl,
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  })
+
+  assert.equal(payload.external_reference, '42')
+  assert.equal(payload.auto_return, 'approved')
+  assert.equal(payload.notification_url, webhookUrl)
+  assert.equal(payload.shipments.cost, 19.9)
+  assert.equal(payload.items[0].unit_price, 45)
+  assert.equal(payload.items[0].quantity, 2)
+  assert.equal(payload.items[0].currency_id, 'BRL')
+  assert.equal(payload.payer.email, 'cliente@example.com')
+  assert.equal(payload.payment_methods?.installments, 3)
+  assert.deepEqual(
+    payload.payment_methods?.excluded_payment_types.map((type) => type.id),
+    ['credit_card', 'debit_card', 'ticket', 'atm'],
+  )
+  assert.deepEqual(payload.payment_methods?.excluded_payment_methods, [
+    { id: 'account_money' },
+  ])
+  assert.equal(payload.expires, true)
+})
+
+test('preferência rejeita URL de retorno sem HTTPS', () => {
+  assert.throws(() =>
+    buildMercadoPagoPreferencePayload({
+      orderId: 42,
+      orderNumber: 'NA-1',
+      paymentMethod: 'pix',
+      items: [
+        {
+          id: 'produto-1',
+          title: 'Perfume Teste',
+          quantity: 1,
+          unitPriceCents: 1000,
+        },
+      ],
+      shippingCents: 0,
+      payerName: 'Cliente Teste',
+      payerEmail: 'cliente@example.com',
+      backUrls: {
+        success: 'http://localhost:5174/pedido/sucesso',
+        failure: 'https://nahlaaya.vercel.app/pedido/falha',
+        pending: 'https://nahlaaya.vercel.app/pedido/pendente',
+      },
+      notificationUrl: webhookUrl,
+      expiresAt: null,
+    }),
+  )
+})
+
+test('checkout aceita comprador sem CPF para o Checkout Pro', () => {
+  const normalized = normalizeCheckoutPayload({
+    buyer: {
+      fullName: 'Cliente Teste',
+      email: 'cliente@example.com',
+      phone: '11999998888',
+    },
+    address: {
+      cep: '01001000',
+      street: 'Praca da Se',
+      number: '100',
+      neighborhood: 'Se',
+      city: 'Sao Paulo',
+      state: 'SP',
+    },
+    paymentMethod: 'pix',
+    items: [{ productId: 'produto-1', quantity: 1 }],
+  })
+
+  assert.equal(normalized.buyer.cpf, '')
 })
 
 test('status do Mercado Pago é traduzido sem aprovar estados pendentes', () => {
@@ -527,6 +623,21 @@ test('pagamento só confirma com BRL, pedido e valor corretos', () => {
   )
   assert.equal(paymentMatchesOrder(payment, 42, 9999), false)
   assert.equal(paymentMatchesOrder(payment, 99, 10000), false)
+})
+
+test('parcelamento com juros aceita valor acima, mas nunca abaixo do total', () => {
+  const payment = {
+    external_reference: '42',
+    currency_id: 'BRL',
+    transaction_amount: 110,
+    installments: 3,
+  }
+
+  assert.equal(paymentMatchesOrder(payment, 42, 10000), true)
+  assert.equal(
+    paymentMatchesOrder({ ...payment, transaction_amount: 99 }, 42, 10000),
+    false,
+  )
 })
 
 test('webhook valida a assinatura oficial e rejeita assinatura inválida', async () => {

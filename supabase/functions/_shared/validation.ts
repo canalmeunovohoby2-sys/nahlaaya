@@ -115,7 +115,8 @@ export function normalizeCheckoutPayload(raw: unknown): NormalizedCheckoutPayloa
   const buyerData = buyer as Record<string, unknown>
   const addressData = address as Record<string, unknown>
   const fullName = text(buyerData.fullName, 'o nome completo')
-  const cpf = text(buyerData.cpf, 'o CPF')
+  const cpf =
+    typeof buyerData.cpf === 'string' ? onlyDigits(buyerData.cpf) : ''
   const email = text(buyerData.email, 'o e-mail')
   const phone = text(buyerData.phone, 'o telefone')
   const cep = text(addressData.cep, 'o CEP')
@@ -135,7 +136,7 @@ export function normalizeCheckoutPayload(raw: unknown): NormalizedCheckoutPayloa
   }
 
   if (fullName.length < 3) throw new Error('Nome incompleto.')
-  if (!validCpf(cpf)) throw new Error('CPF inválido.')
+  if (cpf && !validCpf(cpf)) throw new Error('CPF inválido.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.')
   if (![10, 11].includes(onlyDigits(phone).length)) {
     throw new Error('Telefone inválido.')
