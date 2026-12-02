@@ -99,9 +99,8 @@ export interface MercadoPagoPreferencePayload {
   expires?: boolean
   expiration_date_to?: string
   payment_methods?: {
-    installments: number
+    installments?: number
     excluded_payment_types: Array<{ id: string }>
-    excluded_payment_methods: Array<{ id: string }>
   }
 }
 
@@ -321,9 +320,12 @@ export function buildMercadoPagoPreferencePayload(
     MercadoPagoPreferenceInput['paymentMethod'],
     string[]
   > = {
-    pix: ['credit_card', 'debit_card', 'ticket', 'atm'],
-    debit: ['credit_card', 'bank_transfer', 'ticket', 'atm'],
-    credit: ['debit_card', 'bank_transfer', 'ticket', 'atm'],
+    // Pix é bank_transfer. Mantém apenas bank_transfer habilitado.
+    pix: ['credit_card', 'debit_card', 'ticket', 'prepaid_card', 'atm'],
+    // Débito: mantém apenas debit_card habilitado.
+    debit: ['credit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
+    // Crédito: mantém apenas credit_card habilitado.
+    credit: ['debit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
   }
 
   const payload: MercadoPagoPreferencePayload = {
@@ -350,11 +352,10 @@ export function buildMercadoPagoPreferencePayload(
       order_number: input.orderNumber.trim(),
     },
     payment_methods: {
-      installments: 3,
+      ...(input.paymentMethod === 'credit' ? { installments: 3 } : {}),
       excluded_payment_types: excludedPaymentTypes[input.paymentMethod].map(
         (id) => ({ id }),
       ),
-      excluded_payment_methods: [{ id: 'account_money' }],
     },
   }
 
@@ -745,18 +746,83 @@ export async function createMercadoPagoPreference(
     },
   )
 
-  const data = (await response.json().catch(() => null)) as
-    | Record<string, unknown>
-    | null
+  const rawBody = await response.text()
+  let data: Record<string, unknown> | null = null
 
-  if (!response.ok || !data) {
+  try {
+    const parsed: unknown = JSON.parse(rawBody)
+    data =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null
+  } catch {
+    data = null
+  }
+
+  if (!response.ok) {
+    const detail = summarizeMercadoPagoError(data, rawBody)
+    console.error('[mercadopago] preferência recusada', {
+      status: response.status,
+      detail,
+    })
+
     throw new HttpError(
       502,
-      'Não foi possível criar a preferência no Mercado Pago.',
+      `Mercado Pago recusou a preferência (HTTP ${response.status}): ${detail}`,
+    )
+  }
+
+  if (!data) {
+    throw new HttpError(
+      502,
+      'Mercado Pago retornou uma resposta inválida ao criar a preferência.',
     )
   }
 
   return data
+}
+
+function summarizeMercadoPagoError(
+  data: Record<string, unknown> | null,
+  rawBody: string,
+): string {
+  const parts: string[] = []
+
+  if (data) {
+    for (const key of ['error', 'message', 'status']) {
+      const value = data[key]
+
+      if (typeof value === 'string' && value.trim()) {
+        parts.push(value.trim())
+      }
+    }
+
+    if (Array.isArray(data.cause)) {
+      for (const cause of data.cause) {
+        if (!cause || typeof cause !== 'object') {
+          continue
+        }
+
+        const item = cause as Record<string, unknown>
+        const detail = [item.code, item.description, item.message]
+          .filter(
+            (value): value is string =>
+              typeof value === 'string' && value.trim().length > 0,
+          )
+          .map((value) => value.trim())
+          .join(': ')
+
+        if (detail) {
+          parts.push(detail)
+        }
+      }
+    }
+  }
+
+  const fallback = rawBody.replace(/\s+/g, ' ').trim()
+  const message = [...new Set(parts)].join(' | ') || fallback
+
+  return (message || 'sem detalhes retornados').slice(0, 800)
 }
 
 export async function getMercadoPagoPreference(

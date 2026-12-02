@@ -54,7 +54,7 @@ Deno.serve(async (request) => {
     if (result?.reservationExpired) {
       throw new HttpError(
         409,
-        'Reserva de estoque expirada. O pedido foi cancelado e o estoque liberado.',
+        'Prazo de pagamento expirado. O pedido foi cancelado.',
       )
     }
 

@@ -55,15 +55,10 @@ function assertAllowedOrigin(request: Request): void {
   }
 }
 
+const PUBLIC_APP_ORIGIN = 'https://nahlaaya.vercel.app'
+
 function resolveAppOrigin(): string {
-  const configured = Deno.env.get('APP_ORIGIN')?.trim()
-  const origin = (configured || 'https://nahlaaya.vercel.app').replace(/\/+$/, '')
-
-  if (!origin.startsWith('https://')) {
-    throw new HttpError(503, 'URL pública da loja não configurada.')
-  }
-
-  return origin
+  return PUBLIC_APP_ORIGIN
 }
 
 function resolveWebhookUrl(): string {

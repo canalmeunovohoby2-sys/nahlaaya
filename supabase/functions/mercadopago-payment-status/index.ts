@@ -6,6 +6,7 @@ import {
 } from '../_shared/http.ts'
 import {
   buildPublicPaymentResponse,
+  decidePaymentConfirmation,
   getMercadoPagoPayment,
   paymentMatchesOrder,
 } from '../_shared/mercadopago.ts'
@@ -121,6 +122,33 @@ Deno.serve(async (request) => {
 
     if (!paymentMatchesOrder(payment, order.id, order.total_cents)) {
       throw new HttpError(409, 'Pagamento não corresponde ao pedido.')
+    }
+
+    // Fallback idempotente: se o webhook atrasar, a consulta de status também
+    // confirma o pagamento e dispara a baixa de estoque uma única vez.
+    if (order.payment_status === 'pending' && payment.status === 'approved') {
+      const { data: confirmation, error: confirmationError } = await client.rpc(
+        'confirm_order_payment',
+        {
+          p_order_id: order.id,
+          p_provider: 'mercadopago',
+          p_reference: `mercadopago:${paymentId}`,
+        },
+      )
+      const decision = decidePaymentConfirmation(
+        confirmationError,
+        confirmation,
+      )
+
+      if (decision.kind !== 'paid') {
+        console.error('[mercadopago-payment-status] confirmação pendente', {
+          orderId: order.id,
+          message:
+            decision.kind === 'error'
+              ? decision.message
+              : decision.reason,
+        })
+      }
     }
 
     return jsonResponse(

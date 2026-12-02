@@ -8,6 +8,7 @@ import {
   buildPaymentEventDedupeKey,
   buildPublicPaymentResponse,
   buildRefundEventReference,
+  createMercadoPagoPreference,
   extractPixPaymentData,
   classifyPaymentConfirmation,
   constantTimeEqualHex,
@@ -220,15 +221,110 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   assert.equal(payload.items[0].quantity, 2)
   assert.equal(payload.items[0].currency_id, 'BRL')
   assert.equal(payload.payer.email, 'cliente@example.com')
-  assert.equal(payload.payment_methods?.installments, 3)
+  assert.equal(payload.payment_methods?.installments, undefined)
   assert.deepEqual(
     payload.payment_methods?.excluded_payment_types.map((type) => type.id),
-    ['credit_card', 'debit_card', 'ticket', 'atm'],
+    ['credit_card', 'debit_card', 'ticket', 'prepaid_card', 'atm'],
   )
-  assert.deepEqual(payload.payment_methods?.excluded_payment_methods, [
-    { id: 'account_money' },
-  ])
   assert.equal(payload.expires, true)
+})
+
+test('preferência exclui apenas os tipos incompatíveis com a forma escolhida', () => {
+  const base = {
+    orderId: 42,
+    orderNumber: 'NA-1',
+    items: [
+      {
+        id: 'produto-1',
+        title: 'Perfume Teste',
+        quantity: 1,
+        unitPriceCents: 1000,
+      },
+    ],
+    shippingCents: 0,
+    payerName: 'Cliente Teste',
+    payerEmail: 'cliente@example.com',
+    backUrls: {
+      success: 'https://nahlaaya.vercel.app/pedido/sucesso',
+      failure: 'https://nahlaaya.vercel.app/pedido/falha',
+      pending: 'https://nahlaaya.vercel.app/pedido/pendente',
+    },
+    notificationUrl: webhookUrl,
+    expiresAt: null,
+  }
+
+  const debit = buildMercadoPagoPreferencePayload({
+    ...base,
+    paymentMethod: 'debit',
+  })
+  const credit = buildMercadoPagoPreferencePayload({
+    ...base,
+    paymentMethod: 'credit',
+  })
+
+  assert.deepEqual(
+    debit.payment_methods?.excluded_payment_types.map((type) => type.id),
+    ['credit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
+  )
+  assert.deepEqual(
+    credit.payment_methods?.excluded_payment_types.map((type) => type.id),
+    ['debit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
+  )
+  assert.equal(credit.payment_methods?.installments, 3)
+})
+
+test('preferência retorna o motivo real de erro do Mercado Pago', async () => {
+  const payload = buildMercadoPagoPreferencePayload({
+    orderId: 42,
+    orderNumber: 'NA-1',
+    paymentMethod: 'debit',
+    items: [
+      {
+        id: 'produto-1',
+        title: 'Perfume Teste',
+        quantity: 1,
+        unitPriceCents: 1000,
+      },
+    ],
+    shippingCents: 0,
+    payerName: 'Cliente Teste',
+    payerEmail: 'cliente@example.com',
+    backUrls: {
+      success: 'https://nahlaaya.vercel.app/pedido/sucesso',
+      failure: 'https://nahlaaya.vercel.app/pedido/falha',
+      pending: 'https://nahlaaya.vercel.app/pedido/pendente',
+    },
+    notificationUrl: webhookUrl,
+    expiresAt: null,
+  })
+
+  await assert.rejects(
+    () =>
+      createMercadoPagoPreference(
+        {
+          accessToken: 'test-token',
+          publicKey: null,
+          webhookSecret: '',
+        },
+        payload,
+        'test-idempotency-key',
+        async () =>
+          new Response(
+            JSON.stringify({
+              message: 'Invalid payment_methods.excluded_payment_types',
+              error: 'bad_request',
+              cause: [
+                {
+                  code: 'invalid_payment_type',
+                  description: 'debit_card is not allowed',
+                },
+              ],
+            }),
+            { status: 400 },
+          ),
+      ),
+    /HTTP 400.*bad_request.*Invalid payment_methods\.excluded_payment_types.*invalid_payment_type: debit_card is not allowed/,
+  )
 })
 
 test('preferência rejeita URL de retorno sem HTTPS', () => {

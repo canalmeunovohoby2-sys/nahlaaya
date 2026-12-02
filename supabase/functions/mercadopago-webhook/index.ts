@@ -90,6 +90,31 @@ async function recordApprovedReconciliation(
   }
 }
 
+async function restoreStockAfterReversal(
+  client: ServiceClient,
+  order: OrderPaymentRow,
+  state: 'refunded' | 'chargeback',
+  refunds: readonly MercadoPagoRefund[],
+): Promise<void> {
+  const refundTotalCents = approvedRefundTotalCents(refunds)
+  const isFullReversal =
+    state === 'chargeback' ||
+    refunds.length === 0 ||
+    refundTotalCents >= order.total_cents
+
+  if (!isFullReversal) {
+    return
+  }
+
+  const { error } = await client.rpc('restore_order_stock', {
+    p_order_id: order.id,
+  })
+
+  if (error) {
+    throw new HttpError(503, 'Não foi possível devolver o estoque do pedido.')
+  }
+}
+
 async function recordRefundReconciliation(
   client: ServiceClient,
   order: OrderPaymentRow,
@@ -286,6 +311,7 @@ Deno.serve(async (request) => {
         state,
         refunds,
       )
+      await restoreStockAfterReversal(client, order, state, refunds)
       await completeNotification(
         client,
         eventId,
