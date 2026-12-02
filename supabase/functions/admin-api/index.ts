@@ -1025,6 +1025,26 @@ Deno.serve(async (request) => {
       )
     }
 
+    if (request.method === 'DELETE' && action === 'customers') {
+      const id = Number(url.searchParams.get('id'))
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new HttpError(400, 'Cliente inválido.')
+      }
+
+      const { error } = await client.rpc('delete_customer', {
+        p_customer_id: id,
+      })
+
+      if (error) {
+        const status =
+          error.code === 'P0001' || error.code === 'P0002' ? 409 : 500
+        throw new HttpError(status, error.message)
+      }
+
+      return jsonResponse({ deleted: true, id }, 200, headers)
+    }
+
     if (request.method === 'GET' && action === 'customers') {
       const [{ data: customers, error: customersError }, { data: orders, error: ordersError }] =
         await Promise.all([
@@ -1046,6 +1066,8 @@ Deno.serve(async (request) => {
             )
             return {
               ...customer,
+              cpf: customer.cpf ?? '',
+              phone: customer.phone ?? '',
               order_count: customerOrders.length,
               paid_total_cents: customerOrders
                 .filter((order) => order.payment_status === 'paid')

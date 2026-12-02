@@ -117,7 +117,7 @@ export interface AdminOrderDetail {
 export interface AdminCustomer {
   id: number
   full_name: string
-  cpf: string
+  cpf: string | null
   email: string
   phone: string
   created_at: string

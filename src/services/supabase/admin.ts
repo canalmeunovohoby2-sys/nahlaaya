@@ -105,6 +105,13 @@ export async function deleteSupabaseOrders(input: {
   })
 }
 
+export async function deleteSupabaseCustomer(id: number): Promise<void> {
+  await adminRequest<{ deleted: boolean }>(
+    `customers&id=${encodeURIComponent(String(id))}`,
+    { method: 'DELETE' },
+  )
+}
+
 export async function getSupabaseCustomers(): Promise<AdminCustomer[]> {
   const data = await adminRequest<{ customers: AdminCustomer[] }>('customers')
   return data.customers

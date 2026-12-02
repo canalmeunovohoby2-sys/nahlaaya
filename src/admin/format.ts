@@ -44,12 +44,12 @@ export function formatDateTime(value: string): string {
   }).format(date)
 }
 
-export function formatCpfDisplay(value: string): string {
-  return formatCpf(value)
+export function formatCpfDisplay(value: string | null | undefined): string {
+  return value?.trim() ? formatCpf(value) : '—'
 }
 
-export function formatPhoneDisplay(value: string): string {
-  return formatPhone(value)
+export function formatPhoneDisplay(value: string | null | undefined): string {
+  return value?.trim() ? formatPhone(value) : '—'
 }
 
 export function statusTone(status: string): string {

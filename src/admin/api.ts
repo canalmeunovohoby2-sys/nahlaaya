@@ -12,6 +12,7 @@ import { AdminApiError, notifyAdminUnauthorized } from './errors'
 import { notifyCatalogChanged } from '../lib/catalog'
 import {
   createSupabaseProduct,
+  deleteSupabaseCustomer,
   deleteSupabaseOrders,
   deleteSupabaseProduct,
   getSupabaseCustomers,
@@ -267,6 +268,18 @@ export async function deleteOrders(input: {
   throw new AdminApiError(
     501,
     'A exclusão de pedidos está disponível no modo Supabase.',
+  )
+}
+
+export async function deleteCustomer(id: number): Promise<void> {
+  if (backendMode === 'supabase') {
+    await deleteSupabaseCustomer(id)
+    return
+  }
+
+  throw new AdminApiError(
+    501,
+    'A exclusão de clientes está disponível no modo Supabase.',
   )
 }
 
