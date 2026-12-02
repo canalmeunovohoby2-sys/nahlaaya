@@ -81,6 +81,7 @@ export interface MercadoPagoPreferencePayload {
   }
   payer: {
     name: string
+    surname?: string
     email: string
   }
   back_urls: {
@@ -305,6 +306,15 @@ export function buildMercadoPagoPreferencePayload(
     throw new HttpError(422, 'E-mail do comprador inválido.')
   }
 
+  const fullPayerName = input.payerName.trim().replace(/\s+/g, ' ')
+
+  if (!fullPayerName) {
+    throw new HttpError(422, 'Nome do comprador não informado.')
+  }
+
+  const [payerFirstName, ...payerSurnameParts] = fullPayerName.split(' ')
+  const payerSurname = payerSurnameParts.join(' ')
+
   const urls = [
     input.backUrls.success,
     input.backUrls.failure,
@@ -335,7 +345,8 @@ export function buildMercadoPagoPreferencePayload(
       mode: 'not_specified',
     },
     payer: {
-      name: input.payerName.trim(),
+      name: payerFirstName,
+      ...(payerSurname ? { surname: payerSurname } : {}),
       email,
     },
     back_urls: {

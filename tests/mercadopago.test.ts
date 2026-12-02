@@ -220,6 +220,8 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   assert.equal(payload.items[0].unit_price, 45)
   assert.equal(payload.items[0].quantity, 2)
   assert.equal(payload.items[0].currency_id, 'BRL')
+  assert.equal(payload.payer.name, 'Cliente')
+  assert.equal(payload.payer.surname, 'Teste')
   assert.equal(payload.payer.email, 'cliente@example.com')
   assert.equal(payload.payment_methods?.installments, undefined)
   assert.deepEqual(
