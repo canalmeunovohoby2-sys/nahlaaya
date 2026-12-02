@@ -23,6 +23,7 @@ import {
   updateSupabaseDeliveryStatus,
   updateSupabasePaymentStatus,
   updateSupabaseProduct,
+  updateSupabaseTrackingCode,
   updateSupabaseProductDetails,
 } from '../services/supabase/admin'
 import type {
@@ -321,6 +322,20 @@ export async function updateDeliveryStatus(
     csrfToken,
   )
   return data.order
+}
+
+export async function updateTrackingCode(
+  id: number,
+  trackingCode: string,
+): Promise<AdminOrderDetail> {
+  if (backendMode === 'supabase') {
+    return updateSupabaseTrackingCode(id, trackingCode)
+  }
+
+  throw new AdminApiError(
+    501,
+    'O código de rastreio está disponível no modo Supabase.',
+  )
 }
 
 export async function getCustomers(): Promise<AdminCustomer[]> {

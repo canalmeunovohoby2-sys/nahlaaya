@@ -139,6 +139,17 @@ export async function updateSupabaseDeliveryStatus(
   return data.order
 }
 
+export async function updateSupabaseTrackingCode(
+  id: number,
+  trackingCode: string,
+): Promise<AdminOrderDetail> {
+  const data = await adminRequest<{ order: AdminOrderDetail }>(
+    `tracking&id=${id}`,
+    { method: 'PATCH', body: { trackingCode } },
+  )
+  return data.order
+}
+
 export async function getSupabaseVisitStats(): Promise<VisitStats> {
   return adminRequest<VisitStats>('visits')
 }

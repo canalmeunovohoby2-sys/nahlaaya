@@ -749,6 +749,108 @@
   line-height: 1.65;
 }
 
+.admin-shipping-measures {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.admin-shipping-measures ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-shipping-measures li {
+  color: var(--muted-strong);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-shipping-measures__hint,
+.admin-shipping-measures__empty {
+  margin-top: 7px;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+.admin-copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--green-800);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-copy-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.admin-copy-button:hover {
+  border-color: var(--gold);
+  background: rgba(243, 228, 173, 0.2);
+}
+
+.admin-tracking {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.admin-tracking label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-tracking__row {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-tracking__row input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--green-900);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.admin-tracking__row input:focus {
+  border-color: var(--gold);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(229, 167, 68, 0.14);
+}
+
+.admin-tracking__hint {
+  margin-top: 5px;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
 .admin-order-totals {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1143,6 +1143,37 @@ Deno.serve(async (request) => {
       )
     }
 
+    if (request.method === 'PATCH' && action === 'tracking') {
+      const id = Number(url.searchParams.get('id'))
+      const body = await request.json()
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new HttpError(400, 'Pedido inválido.')
+      }
+
+      if (body.trackingCode !== undefined && typeof body.trackingCode !== 'string') {
+        throw new HttpError(400, 'Código de rastreio inválido.')
+      }
+
+      const trackingCode =
+        typeof body.trackingCode === 'string'
+          ? body.trackingCode.trim()
+          : ''
+
+      if (trackingCode.length > 120) {
+        throw new HttpError(400, 'Código de rastreio muito longo.')
+      }
+
+      const { error } = await client
+        .from('orders')
+        .update({ tracking_code: trackingCode || null })
+        .eq('id', id)
+
+      if (error) throw new HttpError(500, error.message)
+
+      return await orderDetailResponse(client, id, headers)
+    }
+
     if (request.method === 'PATCH' && action === 'delivery') {
       const id = Number(url.searchParams.get('id'))
       const body = await request.json()

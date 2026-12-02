@@ -77,6 +77,28 @@ export interface AdminOrderItem {
   line_installment_cents: number
 }
 
+export interface AdminShippingVolume {
+  width: number
+  height: number
+  length: number
+  weight: number
+  insurance: number
+}
+
+export interface AdminShippingPackage {
+  kind: 'standard' | 'individual'
+  items: { productId: string; quantity: number }[]
+  weightGrams: number
+  lengthCm: number
+  widthCm: number
+  heightCm: number
+}
+
+export interface AdminShippingSnapshot {
+  packages?: AdminShippingPackage[]
+  [key: string]: unknown
+}
+
 export interface AdminOrderDetail {
   id: number
   order_number: string
@@ -96,6 +118,9 @@ export interface AdminOrderDetail {
   shipping_provider: string | null
   shipping_service_name: string | null
   shipping_estimated_days: number | null
+  shipping_volumes: AdminShippingVolume[] | null
+  shipping_quote_snapshot: AdminShippingSnapshot | null
+  tracking_code: string | null
   created_at: string
   updated_at: string
   paid_at: string | null

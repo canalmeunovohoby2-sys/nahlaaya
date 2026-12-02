@@ -4,7 +4,9 @@ import {
   AdminApiError,
   updateDeliveryStatus,
   updatePaymentStatus,
+  updateTrackingCode,
 } from '../../admin/api'
+import { formatCep } from '../../lib/checkout-validation'
 import {
   deliveryStatusLabels,
   formatCents,
@@ -35,6 +37,65 @@ const deliveryOptions: DeliveryStatus[] = [
   'cancelled',
 ]
 
+interface ShippingMeasurement {
+  length: number
+  width: number
+  height: number
+  weightKg: number
+}
+
+function shippingMeasurements(order: AdminOrderDetail): ShippingMeasurement[] {
+  if (Array.isArray(order.shipping_volumes) && order.shipping_volumes.length > 0) {
+    return order.shipping_volumes.map((volume) => ({
+      length: volume.length,
+      width: volume.width,
+      height: volume.height,
+      weightKg: volume.weight,
+    }))
+  }
+
+  const packages = order.shipping_quote_snapshot?.packages
+
+  if (!Array.isArray(packages)) {
+    return []
+  }
+
+  return packages.map((item) => ({
+    length: item.lengthCm,
+    width: item.widthCm,
+    height: item.heightCm,
+    weightKg: item.weightGrams / 1000,
+  }))
+}
+
+function formatWeightKg(value: number): string {
+  return `${value.toLocaleString('pt-BR', {
+    maximumFractionDigits: 3,
+  })} kg`
+}
+
+async function copyText(value: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value)
+    return
+  }
+
+  const textarea = document.createElement('textarea')
+  textarea.value = value
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+
+  const copied = document.execCommand('copy')
+  textarea.remove()
+
+  if (!copied) {
+    throw new Error('Não foi possível copiar os dados.')
+  }
+}
+
 export function AdminOrderDetailPanel({
   order,
   csrfToken,
@@ -48,8 +109,16 @@ export function AdminOrderDetailPanel({
   )
   const [savingPayment, setSavingPayment] = useState(false)
   const [savingDelivery, setSavingDelivery] = useState(false)
+  const [trackingCode, setTrackingCode] = useState(order.tracking_code ?? '')
+  const [savingTracking, setSavingTracking] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const measurements = shippingMeasurements(order)
+  const totalWeightKg = measurements.reduce(
+    (total, item) => total + item.weightKg,
+    0,
+  )
 
   async function handlePaymentUpdate() {
     if (!csrfToken) {
@@ -108,6 +177,59 @@ export function AdminOrderDetailPanel({
       )
     } finally {
       setSavingDelivery(false)
+    }
+  }
+
+  async function handleTrackingUpdate() {
+    if (!csrfToken) {
+      setError('Sessão administrativa inválida. Recarregue o painel.')
+      return
+    }
+
+    setSavingTracking(true)
+    setError(null)
+    setFeedback(null)
+
+    try {
+      const updated = await updateTrackingCode(order.id, trackingCode)
+      setTrackingCode(updated.tracking_code ?? '')
+      setFeedback('Código de rastreio salvo.')
+      onUpdated(updated)
+    } catch (updateError) {
+      setError(
+        updateError instanceof AdminApiError
+          ? updateError.message
+          : 'Não foi possível salvar o código de rastreio.',
+      )
+    } finally {
+      setSavingTracking(false)
+    }
+  }
+
+  async function handleCopyShipping() {
+    setError(null)
+    setFeedback(null)
+
+    const address = [
+      `${order.street}, ${order.number}${
+        order.complement ? ` - ${order.complement}` : ''
+      }`,
+      order.neighborhood,
+      `${order.city} - ${order.state}`,
+      `CEP: ${formatCep(order.cep)}`,
+    ].join('\n')
+
+    const text = [
+      `Destinatário: ${order.customer_name}`,
+      address,
+      `Serviço: ${order.shipping_service_name ?? 'Não informado'}`,
+    ].join('\n')
+
+    try {
+      await copyText(text)
+      setFeedback('Dados de envio copiados.')
+    } catch {
+      setError('Não foi possível copiar os dados de envio.')
     }
   }
 
@@ -176,6 +298,80 @@ export function AdminOrderDetailPanel({
               {order.shipping_estimated_days === 1 ? 'dia útil' : 'dias úteis'}
             </p>
           ) : null}
+
+          {measurements.length > 0 ? (
+            <div className="admin-shipping-measures">
+              <p>
+                <strong>{measurements.length}</strong>{' '}
+                {measurements.length === 1 ? 'volume' : 'volumes'} · Peso total{' '}
+                <strong>{formatWeightKg(totalWeightKg)}</strong>
+              </p>
+              <ul>
+                {measurements.map((measurement, index) => (
+                  <li key={`${order.id}-volume-${index}`}>
+                    Volume {index + 1}: {measurement.length} ×{' '}
+                    {measurement.width} × {measurement.height} cm ·{' '}
+                    {formatWeightKg(measurement.weightKg)}
+                  </li>
+                ))}
+              </ul>
+              <p className="admin-shipping-measures__hint">
+                Medidas de comprimento × largura × altura para gerar a etiqueta.
+              </p>
+            </div>
+          ) : (
+            <p className="admin-shipping-measures__empty">
+              Dimensões e peso não disponíveis para este pedido.
+            </p>
+          )}
+
+          <button
+            type="button"
+            className="admin-copy-button"
+            onClick={() => void handleCopyShipping()}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect
+                x="9"
+                y="9"
+                width="10"
+                height="11"
+                rx="1.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M15 9V6.5A1.5 1.5 0 0 0 13.5 5h-8A1.5 1.5 0 0 0 4 6.5v9A1.5 1.5 0 0 0 5.5 17H9"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+            Copiar dados de envio
+          </button>
+
+          <div className="admin-tracking">
+            <label htmlFor={`tracking-${order.id}`}>Código de rastreio</label>
+            <div className="admin-tracking__row">
+              <input
+                id={`tracking-${order.id}`}
+                value={trackingCode}
+                onChange={(event) => setTrackingCode(event.target.value)}
+                maxLength={120}
+                placeholder="Ex.: AA123456789BR"
+              />
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                onClick={() => void handleTrackingUpdate()}
+                disabled={savingTracking}
+              >
+                {savingTracking ? 'Salvando...' : 'Salvar'}
+              </button>
+            </div>
+            <p className="admin-tracking__hint">
+              Informe o código após gerar a etiqueta no Melhor Envio.
+            </p>
+          </div>
         </div>
         <div className="admin-detail-block">
           <h3>Pagamento</h3>
