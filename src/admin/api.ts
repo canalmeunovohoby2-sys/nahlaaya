@@ -12,6 +12,7 @@ import { AdminApiError, notifyAdminUnauthorized } from './errors'
 import { notifyCatalogChanged } from '../lib/catalog'
 import {
   createSupabaseProduct,
+  deleteSupabaseOrders,
   deleteSupabaseProduct,
   getSupabaseCustomers,
   getSupabaseDashboard,
@@ -253,6 +254,20 @@ export async function getOrder(id: number): Promise<AdminOrderDetail> {
 
   const data = await request<{ order: AdminOrderDetail }>(`/orders/${id}`)
   return data.order
+}
+
+export async function deleteOrders(input: {
+  ids?: number[]
+  pendingOnly?: boolean
+}): Promise<{ deleted: number; ids: number[] }> {
+  if (backendMode === 'supabase') {
+    return deleteSupabaseOrders(input)
+  }
+
+  throw new AdminApiError(
+    501,
+    'A exclusão de pedidos está disponível no modo Supabase.',
+  )
 }
 
 export async function updatePaymentStatus(

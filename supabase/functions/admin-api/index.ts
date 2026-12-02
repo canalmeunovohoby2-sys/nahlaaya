@@ -340,6 +340,27 @@ function mapOrderDetail(order: Record<string, unknown>) {
   }
 }
 
+async function orderDetailResponse(
+  client: AdminServiceClient,
+  orderId: number,
+  headers: Record<string, string>,
+) {
+  const { data: detail, error } = await client
+    .from('orders')
+    .select('*, customers(*), addresses(*), order_items(*)')
+    .eq('id', orderId)
+    .maybeSingle()
+
+  if (error) throw new HttpError(500, error.message)
+  if (!detail) throw new HttpError(404, 'Pedido não encontrado.')
+
+  return jsonResponse(
+    { order: mapOrderDetail(detail as Record<string, unknown>) },
+    200,
+    headers,
+  )
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return handleOptions(request)
@@ -925,6 +946,62 @@ Deno.serve(async (request) => {
       )
     }
 
+    if (request.method === 'DELETE' && action === 'orders') {
+      const body = (await request.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >
+
+      if (body.pendingOnly === true) {
+        const { data, error } = await client
+          .from('orders')
+          .delete()
+          .eq('payment_status', 'pending')
+          .select('id')
+
+        if (error) throw new HttpError(500, error.message)
+
+        return jsonResponse(
+          {
+            deleted: data?.length ?? 0,
+            ids: (data ?? []).map((order) => order.id),
+          },
+          200,
+          headers,
+        )
+      }
+
+      const rawIds = Array.isArray(body.ids) ? body.ids : []
+      const ids = [
+        ...new Set(
+          rawIds
+            .map((value) => Number(value))
+            .filter((value) => Number.isSafeInteger(value) && value > 0),
+        ),
+      ]
+
+      if (ids.length === 0 || ids.length > 500) {
+        throw new HttpError(400, 'Informe de 1 a 500 pedidos para excluir.')
+      }
+
+      const { data, error } = await client
+        .from('orders')
+        .delete()
+        .in('id', ids)
+        .select('id')
+
+      if (error) throw new HttpError(500, error.message)
+
+      return jsonResponse(
+        {
+          deleted: data?.length ?? 0,
+          ids: (data ?? []).map((order) => order.id),
+        },
+        200,
+        headers,
+      )
+    }
+
     if (request.method === 'GET' && action === 'order') {
       const id = Number(url.searchParams.get('id'))
 
@@ -1006,31 +1083,28 @@ Deno.serve(async (request) => {
         if (result?.reservationExpired) {
           throw new HttpError(
             409,
-            'Reserva de estoque expirada. O pedido foi cancelado e o estoque liberado.',
+            'Prazo de pagamento expirado. O pedido foi cancelado.',
           )
         }
 
-        const { data: detail, error: detailError } = await client
-          .from('orders')
-          .select('*, customers(*), addresses(*), order_items(*)')
-          .eq('id', id)
-          .maybeSingle()
+        return await orderDetailResponse(client, id, headers)
+      }
 
-        if (detailError) throw new HttpError(500, detailError.message)
-        if (!detail) throw new HttpError(404, 'Pedido não encontrado.')
+      if (body.status === 'cancelled') {
+        const { error } = await client.rpc('cancel_order', {
+          p_order_id: id,
+        })
 
-        return jsonResponse(
-          { order: mapOrderDetail(detail as Record<string, unknown>) },
-          200,
-          headers,
-        )
+        if (error) throw new HttpError(409, error.message)
+
+        return await orderDetailResponse(client, id, headers)
       }
 
       const { data, error } = await client
         .from('orders')
         .update({
-          payment_status: body.status,
-          cancelled_at: body.status === 'cancelled' ? new Date().toISOString() : null,
+          payment_status: 'pending',
+          cancelled_at: null,
         })
         .eq('id', id)
         .eq('payment_status', 'pending')

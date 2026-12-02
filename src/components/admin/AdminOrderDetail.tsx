@@ -154,6 +154,47 @@ export function AdminOrderDetailPanel({
           </p>
           <p>CEP {order.cep}</p>
         </div>
+        <div className="admin-detail-block">
+          <h3>Frete</h3>
+          <p>
+            {order.shipping_service_name ??
+              'Modalidade ainda não informada'}
+          </p>
+          <p>
+            {order.shipping_provider === 'melhor_envio'
+              ? 'Melhor Envio'
+              : order.shipping_provider ?? 'Provedor não informado'}
+          </p>
+          <p>
+            {order.shipping_total_cents !== null
+              ? formatCents(order.shipping_total_cents)
+              : 'Valor não informado'}
+          </p>
+          {order.shipping_estimated_days !== null ? (
+            <p>
+              Prazo estimado: {order.shipping_estimated_days}{' '}
+              {order.shipping_estimated_days === 1 ? 'dia útil' : 'dias úteis'}
+            </p>
+          ) : null}
+        </div>
+        <div className="admin-detail-block">
+          <h3>Pagamento</h3>
+          <p>{paymentMethodLabels[order.payment_method]}</p>
+          <p>
+            {order.payment_provider === 'mercadopago' ||
+            order.payment_reference?.startsWith('mercadopago:')
+              ? 'ID Mercado Pago'
+              : 'Referência do pagamento'}
+            :{' '}
+            {order.payment_reference
+              ? order.payment_reference.replace(/^mercadopago:/, '')
+              : 'não informado'}
+          </p>
+          <p>
+            Pago em:{' '}
+            {order.paid_at ? formatDateTime(order.paid_at) : 'não confirmado'}
+          </p>
+        </div>
       </div>
 
       <div className="admin-table-wrap">
@@ -203,7 +244,11 @@ export function AdminOrderDetailPanel({
         </div>
         <div>
           <span>Frete</span>
-          <strong>A calcular</strong>
+          <strong>
+            {order.shipping_total_cents !== null
+              ? formatCents(order.shipping_total_cents)
+              : 'A calcular'}
+          </strong>
         </div>
         <div className="admin-order-totals__total">
           <span>Total registrado</span>

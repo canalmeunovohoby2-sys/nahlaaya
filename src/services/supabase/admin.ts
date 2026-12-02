@@ -95,6 +95,16 @@ export async function getSupabaseOrder(id: number): Promise<AdminOrderDetail> {
   return data.order
 }
 
+export async function deleteSupabaseOrders(input: {
+  ids?: number[]
+  pendingOnly?: boolean
+}): Promise<{ deleted: number; ids: number[] }> {
+  return adminRequest<{ deleted: number; ids: number[] }>('orders', {
+    method: 'DELETE',
+    body: input,
+  })
+}
+
 export async function getSupabaseCustomers(): Promise<AdminCustomer[]> {
   const data = await adminRequest<{ customers: AdminCustomer[] }>('customers')
   return data.customers

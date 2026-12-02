@@ -91,6 +91,11 @@ export interface AdminOrderDetail {
   total_cents: number
   payment_status: PaymentStatus
   delivery_status: DeliveryStatus
+  payment_provider: string | null
+  payment_reference: string | null
+  shipping_provider: string | null
+  shipping_service_name: string | null
+  shipping_estimated_days: number | null
   created_at: string
   updated_at: string
   paid_at: string | null
