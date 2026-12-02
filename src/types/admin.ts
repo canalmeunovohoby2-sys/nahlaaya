@@ -180,6 +180,15 @@ export interface MelhorEnvioStatus {
   scope: string | null
 }
 
+export interface BlingStatus {
+  connected: boolean
+  expiresAt: string | null
+  updatedAt: string | null
+  redirectUri: string
+  clientConfigured: boolean
+  authorizationUrl: string | null
+}
+
 export type MercadoPagoCredentialStatus =
   | 'awaiting_credentials'
   | 'incomplete'

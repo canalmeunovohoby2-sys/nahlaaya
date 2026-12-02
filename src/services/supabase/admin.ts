@@ -6,6 +6,7 @@ import type {
   AdminOrderDetail,
   AdminOrderListItem,
   AdminProduct,
+  BlingStatus,
   ExpiredReservation,
   MelhorEnvioStatus,
   MercadoPagoSettings,
@@ -226,6 +227,10 @@ export async function startMelhorEnvioOAuth(): Promise<string> {
 
 export async function getMelhorEnvioStatus(): Promise<MelhorEnvioStatus> {
   return adminRequest<MelhorEnvioStatus>('melhor-envio-status')
+}
+
+export async function getBlingStatus(): Promise<BlingStatus> {
+  return adminRequest<BlingStatus>('bling-status')
 }
 
 export async function disconnectMelhorEnvio(): Promise<void> {

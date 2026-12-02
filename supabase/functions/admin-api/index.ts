@@ -4,6 +4,7 @@ import {
   HttpError,
   jsonResponse,
 } from '../_shared/http.ts'
+import { getBlingConnectionStatus } from '../_shared/bling.ts'
 import { getServiceClient, requireAdmin } from '../_shared/supabase.ts'
 import {
   applyShippingFields,
@@ -993,6 +994,11 @@ Deno.serve(async (request) => {
       }
 
       return jsonResponse({ deleted: true }, 200, headers)
+    }
+
+    if (request.method === 'GET' && action === 'bling-status') {
+      const status = await getBlingConnectionStatus(client)
+      return jsonResponse(status, 200, headers)
     }
 
     if (request.method === 'GET' && action === 'products') {

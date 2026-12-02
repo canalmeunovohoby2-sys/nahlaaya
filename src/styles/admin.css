@@ -955,6 +955,19 @@
   line-height: 1.55;
 }
 
+.admin-integration-redirect {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(7, 33, 8, 0.035);
+  color: var(--green-800);
+  font-family: var(--font-number);
+  font-size: 11px;
+}
+
 .admin-order-totals {
   display: grid;
   grid-template-columns: 1fr 1fr;

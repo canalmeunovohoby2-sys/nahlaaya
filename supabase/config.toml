@@ -61,3 +61,6 @@ verify_jwt = false
 
 [functions.mercadopago-public-key]
 verify_jwt = false
+
+[functions.bling-oauth-callback]
+verify_jwt = false

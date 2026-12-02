@@ -7,6 +7,7 @@ import {
 } from '../services/supabase/admin'
 import { AdminApiError } from '../admin/errors'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { BlingIntegrationCard } from '../components/admin/BlingIntegrationCard'
 import { MercadoPagoIntegrationCard } from '../components/admin/MercadoPagoIntegrationCard'
 import { ShippingSettingsCard } from '../components/admin/ShippingSettingsCard'
 import type { MelhorEnvioStatus } from '../types/admin'
@@ -170,6 +171,8 @@ export function AdminIntegrationsPage() {
       ) : null}
 
       <MercadoPagoIntegrationCard />
+
+      <BlingIntegrationCard />
 
       {loadState === 'ready' && status ? (
         <section className="admin-card admin-integration-card">
