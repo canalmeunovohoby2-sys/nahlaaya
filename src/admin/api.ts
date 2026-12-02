@@ -22,6 +22,7 @@ import {
   getSupabaseProducts,
   updateSupabaseDeliveryStatus,
   updateSupabasePaymentStatus,
+  updateSupabaseOrderCpf,
   updateSupabaseProduct,
   updateSupabaseTrackingCode,
   syncSupabaseBlingOrder,
@@ -335,6 +336,20 @@ export async function syncBlingOrder(
   throw new AdminApiError(
     501,
     'A sincronização com o Bling está disponível no modo Supabase.',
+  )
+}
+
+export async function updateOrderCpf(
+  id: number,
+  cpf: string,
+): Promise<AdminOrderDetail> {
+  if (backendMode === 'supabase') {
+    return updateSupabaseOrderCpf(id, cpf)
+  }
+
+  throw new AdminApiError(
+    501,
+    'A edição de CPF/CNPJ está disponível no modo Supabase.',
   )
 }
 

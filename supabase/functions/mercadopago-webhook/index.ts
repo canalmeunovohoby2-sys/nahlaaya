@@ -18,6 +18,7 @@ import {
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
 import { scheduleBlingSync } from '../_shared/bling-order-sync.ts'
+import { ensureCustomerDocument } from '../_shared/customer-cpf.ts'
 import {
   isStockUnavailableError,
   recordStockUnavailableReconciliation,
@@ -26,6 +27,7 @@ import { getServiceClient } from '../_shared/supabase.ts'
 
 interface OrderPaymentRow {
   id: number
+  customer_id: number
   payment_status: string
   total_cents: number
 }
@@ -242,7 +244,7 @@ Deno.serve(async (request) => {
 
     const { data: orderData, error: orderError } = await client
       .from('orders')
-      .select('id,payment_status,total_cents')
+      .select('id,customer_id,payment_status,total_cents')
       .eq('id', externalReference)
       .maybeSingle()
 
@@ -258,6 +260,15 @@ Deno.serve(async (request) => {
 
     if (!paymentMatchesOrder(payment, order.id, order.total_cents)) {
       throw new HttpError(409, 'Pagamento não corresponde ao pedido.')
+    }
+
+    if (payment.status === 'approved') {
+      await ensureCustomerDocument(
+        client,
+        order.id,
+        order.customer_id,
+        payment,
+      )
     }
 
     const state = mapMercadoPagoPaymentState(String(payment.status ?? 'pending'))

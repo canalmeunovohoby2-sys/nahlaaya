@@ -12,6 +12,7 @@ import {
   buildCheckoutPayload,
   emptyCheckoutForm,
   formatCep,
+  formatDocument,
   formatPhone,
   onlyDigits,
   validateCheckoutForm,
@@ -153,7 +154,9 @@ export function CheckoutPage() {
 
     let nextValue = value
 
-    if (field === 'cep') {
+    if (field === 'cpf') {
+      nextValue = formatDocument(value)
+    } else if (field === 'cep') {
       nextValue = formatCep(value)
       resetShippingQuote()
     } else if (field === 'phone') {
@@ -371,6 +374,18 @@ export function CheckoutPage() {
                       fullWidth
                     />
                     <CheckoutField
+                      id="checkout-cpf"
+                      label="CPF/CNPJ"
+                      value={form.cpf}
+                      onChange={(value) => handleFieldChange('cpf', value)}
+                      error={errors.cpf}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={18}
+                      placeholder="000.000.000-00"
+                      fullWidth
+                    />
+                    <CheckoutField
                       id="checkout-phone"
                       label="WhatsApp com DDD"
                       value={form.phone}
@@ -396,7 +411,7 @@ export function CheckoutPage() {
                   </div>
 
                   <p className="checkout-panel__note">
-                    O CPF será solicitado pelo Mercado Pago na tela de pagamento.
+                    O CPF/CNPJ é obrigatório para emissão da Nota Fiscal.
                   </p>
                 </section>
 

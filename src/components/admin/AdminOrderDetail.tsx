@@ -4,14 +4,18 @@ import {
   AdminApiError,
   syncBlingOrder,
   updateDeliveryStatus,
+  updateOrderCpf,
   updatePaymentStatus,
   updateTrackingCode,
 } from '../../admin/api'
-import { formatCep } from '../../lib/checkout-validation'
+import {
+  formatCep,
+  formatDocument,
+  isValidDocument,
+} from '../../lib/checkout-validation'
 import {
   deliveryStatusLabels,
   formatCents,
-  formatCpfDisplay,
   formatDateTime,
   paymentMethodLabels,
   paymentStatusLabels,
@@ -112,6 +116,8 @@ export function AdminOrderDetailPanel({
   const [savingDelivery, setSavingDelivery] = useState(false)
   const [trackingCode, setTrackingCode] = useState(order.tracking_code ?? '')
   const [savingTracking, setSavingTracking] = useState(false)
+  const [customerCpf, setCustomerCpf] = useState(order.customer_cpf ?? '')
+  const [savingCpf, setSavingCpf] = useState(false)
   const [syncingBling, setSyncingBling] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -208,6 +214,32 @@ export function AdminOrderDetailPanel({
     }
   }
 
+  async function handleCpfUpdate() {
+    if (!isValidDocument(customerCpf)) {
+      setError('Informe um CPF/CNPJ válido.')
+      return
+    }
+
+    setSavingCpf(true)
+    setError(null)
+    setFeedback(null)
+
+    try {
+      const updated = await updateOrderCpf(order.id, customerCpf)
+      setCustomerCpf(updated.customer_cpf ?? '')
+      setFeedback('CPF/CNPJ atualizado.')
+      onUpdated(updated)
+    } catch (updateError) {
+      setError(
+        updateError instanceof AdminApiError
+          ? updateError.message
+          : 'Não foi possível salvar o CPF/CNPJ.',
+      )
+    } finally {
+      setSavingCpf(false)
+    }
+  }
+
   async function handleBlingSync() {
     setSyncingBling(true)
     setError(null)
@@ -294,7 +326,29 @@ export function AdminOrderDetailPanel({
           <h3>Cliente</h3>
           <p>{order.customer_name}</p>
           <p>{order.customer_email}</p>
-          <p>{formatCpfDisplay(order.customer_cpf)}</p>
+          <div className="admin-order-cpf">
+            <label htmlFor={`order-cpf-${order.id}`}>CPF/CNPJ</label>
+            <div className="admin-order-cpf__row">
+              <input
+                id={`order-cpf-${order.id}`}
+                value={customerCpf}
+                onChange={(event) =>
+                  setCustomerCpf(formatDocument(event.target.value))
+                }
+                inputMode="numeric"
+                maxLength={18}
+                placeholder="000.000.000-00"
+              />
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                onClick={() => void handleCpfUpdate()}
+                disabled={savingCpf}
+              >
+                {savingCpf ? 'Salvando...' : 'Salvar'}
+              </button>
+            </div>
+          </div>
           <AdminWhatsAppLink
             customerName={order.customer_name}
             phone={order.customer_phone}

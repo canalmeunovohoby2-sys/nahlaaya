@@ -12,6 +12,7 @@ import {
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
 import { scheduleBlingSync } from '../_shared/bling-order-sync.ts'
+import { ensureCustomerDocument } from '../_shared/customer-cpf.ts'
 import { verifyOrderAccessToken } from '../_shared/order-access.ts'
 import {
   isStockUnavailableError,
@@ -32,6 +33,7 @@ function assertAllowedOrigin(request: Request): void {
 interface OrderRow {
   id: number
   order_number: string
+  customer_id: number
   payment_status: string
   payment_reference: string | null
   payment_reconciliation_status: string | null
@@ -94,7 +96,7 @@ Deno.serve(async (request) => {
     const { data: orderData, error: orderError } = await client
       .from('orders')
       .select(
-        'id,order_number,payment_status,payment_reference,payment_reconciliation_status,total_cents',
+        'id,order_number,customer_id,payment_status,payment_reference,payment_reconciliation_status,total_cents',
       )
       .eq('id', orderAccess.orderId)
       .eq('order_number', orderAccess.orderNumber)
@@ -130,6 +132,15 @@ Deno.serve(async (request) => {
 
     if (!paymentMatchesOrder(payment, order.id, order.total_cents)) {
       throw new HttpError(409, 'Pagamento não corresponde ao pedido.')
+    }
+
+    if (payment.status === 'approved') {
+      await ensureCustomerDocument(
+        client,
+        order.id,
+        order.customer_id,
+        payment,
+      )
     }
 
     let orderStatus = order.payment_status

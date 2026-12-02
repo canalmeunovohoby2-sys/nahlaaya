@@ -41,6 +41,19 @@ export function formatCpf(value: string): string {
     .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
 }
 
+export function formatDocument(value: string): string {
+  const digits = onlyDigits(value).slice(0, 14)
+
+  if (digits.length <= 11) {
+    return formatCpf(digits)
+  }
+
+  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(
+    5,
+    8,
+  )}/${digits.slice(8, 12)}-${digits.slice(12, 14)}`
+}
+
 export function formatCep(value: string): string {
   const digits = onlyDigits(value).slice(0, 8)
   return digits.replace(/(\d{5})(\d)/, '$1-$2')
@@ -92,6 +105,54 @@ export function isValidCpf(value: string): boolean {
   }
 
   return secondDigit === Number(digits[10])
+}
+
+export function isValidCnpj(value: string): boolean {
+  const digits = onlyDigits(value)
+
+  if (digits.length !== 14 || /^(\d)\1+$/.test(digits)) {
+    return false
+  }
+
+  const calculateDigit = (length: number, weights: number[]): number => {
+    const sum = digits
+      .slice(0, length)
+      .split('')
+      .reduce((total, digit, index) => total + Number(digit) * weights[index], 0)
+    const remainder = sum % 11
+
+    return remainder < 2 ? 0 : 11 - remainder
+  }
+
+  const first = calculateDigit(
+    12,
+    [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  )
+
+  if (first !== Number(digits[12])) {
+    return false
+  }
+
+  const second = calculateDigit(
+    13,
+    [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  )
+
+  return second === Number(digits[13])
+}
+
+export function isValidDocument(value: string): boolean {
+  const digits = onlyDigits(value)
+
+  if (digits.length === 11) {
+    return isValidCpf(digits)
+  }
+
+  if (digits.length === 14) {
+    return isValidCnpj(digits)
+  }
+
+  return false
 }
 
 export function isValidCep(value: string): boolean {

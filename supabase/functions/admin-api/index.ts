@@ -7,6 +7,7 @@ import {
 import { getBlingConnectionStatus } from '../_shared/bling.ts'
 import { syncOrderToBling } from '../_shared/bling-order-sync.ts'
 import { getServiceClient, requireAdmin } from '../_shared/supabase.ts'
+import { isValidDocument, onlyDigits } from '../_shared/validation.ts'
 import {
   applyShippingFields,
   readOptionalPositiveInteger,
@@ -1276,6 +1277,49 @@ Deno.serve(async (request) => {
       }
 
       await syncOrderToBling(client, id)
+
+      return await orderDetailResponse(client, id, headers)
+    }
+
+    if (request.method === 'PATCH' && action === 'order-cpf') {
+      const body = await request.json()
+      const id = Number(body.orderId ?? body.order_id)
+      const cpf = onlyDigits(
+        typeof body.cpf === 'string' ? body.cpf : '',
+      )
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new HttpError(400, 'Pedido inválido.')
+      }
+
+      if (!isValidDocument(cpf)) {
+        throw new HttpError(400, 'Informe um CPF/CNPJ válido.')
+      }
+
+      const { data: order, error: orderError } = await client
+        .from('orders')
+        .select('customer_id')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (orderError) throw new HttpError(500, orderError.message)
+      if (!order) throw new HttpError(404, 'Pedido não encontrado.')
+
+      const { error } = await client
+        .from('customers')
+        .update({ cpf })
+        .eq('id', order.customer_id)
+
+      if (error) {
+        if (isUniqueViolation(error)) {
+          throw new HttpError(
+            409,
+            'Já existe outro cliente com este CPF/CNPJ.',
+          )
+        }
+
+        throw new HttpError(500, error.message)
+      }
 
       return await orderDetailResponse(client, id, headers)
     }

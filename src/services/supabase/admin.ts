@@ -150,6 +150,17 @@ export async function syncSupabaseBlingOrder(
   return data.order
 }
 
+export async function updateSupabaseOrderCpf(
+  id: number,
+  cpf: string,
+): Promise<AdminOrderDetail> {
+  const data = await adminRequest<{ order: AdminOrderDetail }>('order-cpf', {
+    method: 'PATCH',
+    body: { orderId: id, cpf },
+  })
+  return data.order
+}
+
 export async function updateSupabaseTrackingCode(
   id: number,
   trackingCode: string,

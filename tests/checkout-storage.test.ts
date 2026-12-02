@@ -43,7 +43,7 @@ test('salva e restaura os dados de entrega do comprador', () => {
   const restored = readSavedCheckout(storage)
 
   assert.equal(restored?.fullName, values.fullName)
-  assert.equal(restored?.cpf, '')
+  assert.equal(restored?.cpf, values.cpf)
   assert.equal(restored?.street, values.street)
   assert.equal(restored?.state, values.state)
 })

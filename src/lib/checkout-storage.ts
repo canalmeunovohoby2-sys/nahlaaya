@@ -13,6 +13,7 @@ export interface CheckoutStorage {
 
 const fieldNames: (keyof CheckoutFormValues)[] = [
   'fullName',
+  'cpf',
   'email',
   'phone',
   'cep',

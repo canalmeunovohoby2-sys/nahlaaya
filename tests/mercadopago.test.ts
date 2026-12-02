@@ -429,8 +429,8 @@ test('preferência rejeita URL de retorno sem HTTPS', () => {
   )
 })
 
-test('checkout aceita comprador sem CPF para o Checkout Pro', () => {
-  const normalized = normalizeCheckoutPayload({
+test('checkout exige CPF/CNPJ válido para o comprador', () => {
+  const base = {
     buyer: {
       fullName: 'Cliente Teste',
       email: 'cliente@example.com',
@@ -446,9 +446,19 @@ test('checkout aceita comprador sem CPF para o Checkout Pro', () => {
     },
     paymentMethod: 'pix',
     items: [{ productId: 'produto-1', quantity: 1 }],
+  }
+
+  assert.throws(
+    () => normalizeCheckoutPayload(base),
+    /Informe o CPF\/CNPJ do comprador/,
+  )
+
+  const normalized = normalizeCheckoutPayload({
+    ...base,
+    buyer: { ...base.buyer, cpf: '11222333000181' },
   })
 
-  assert.equal(normalized.buyer.cpf, '')
+  assert.equal(normalized.buyer.cpf, '11222333000181')
 })
 
 test('status do Mercado Pago é traduzido sem aprovar estados pendentes', () => {

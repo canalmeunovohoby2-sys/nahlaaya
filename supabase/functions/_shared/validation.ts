@@ -56,11 +56,11 @@ const states = new Set([
   'TO',
 ])
 
-function onlyDigits(value: string): string {
+export function onlyDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
-function validCpf(value: string): boolean {
+export function validCpf(value: string): boolean {
   const digits = onlyDigits(value)
 
   if (digits.length !== 11 || /^(\d)\1+$/.test(digits)) {
@@ -85,6 +85,49 @@ function validCpf(value: string): boolean {
   if (second === 10) second = 0
 
   return second === Number(digits[10])
+}
+
+export function validCnpj(value: string): boolean {
+  const digits = onlyDigits(value)
+
+  if (digits.length !== 14 || /^(\d)\1+$/.test(digits)) {
+    return false
+  }
+
+  const calculateDigit = (length: number, weights: number[]): number => {
+    const sum = digits
+      .slice(0, length)
+      .split('')
+      .reduce((total, digit, index) => total + Number(digit) * weights[index], 0)
+    const remainder = sum % 11
+
+    return remainder < 2 ? 0 : 11 - remainder
+  }
+
+  const first = calculateDigit(
+    12,
+    [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  )
+
+  if (first !== Number(digits[12])) {
+    return false
+  }
+
+  const second = calculateDigit(
+    13,
+    [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  )
+
+  return second === Number(digits[13])
+}
+
+export function isValidDocument(value: string): boolean {
+  const digits = onlyDigits(value)
+
+  return (
+    (digits.length === 11 && validCpf(digits)) ||
+    (digits.length === 14 && validCnpj(digits))
+  )
 }
 
 function text(value: unknown, label: string): string {
@@ -136,7 +179,8 @@ export function normalizeCheckoutPayload(raw: unknown): NormalizedCheckoutPayloa
   }
 
   if (fullName.length < 3) throw new Error('Nome incompleto.')
-  if (cpf && !validCpf(cpf)) throw new Error('CPF inválido.')
+  if (!cpf) throw new Error('Informe o CPF/CNPJ do comprador.')
+  if (!isValidDocument(cpf)) throw new Error('CPF/CNPJ inválido.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.')
   if (![10, 11].includes(onlyDigits(phone).length)) {
     throw new Error('Telefone inválido.')
