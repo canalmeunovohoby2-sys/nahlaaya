@@ -33,9 +33,10 @@ import { createMercadoPagoPreference } from '../services/mercadopago'
 import { requestShippingQuote } from '../services/shipping'
 import type {
   CheckoutSubmissionResult,
-  PaymentMethod,
   ShippingQuoteOption,
 } from '../types/checkout'
+
+const PAYMENT_METHOD = 'credit' as const
 
 export function CheckoutPage() {
   usePageTitle('Checkout')
@@ -47,7 +48,6 @@ export function CheckoutPage() {
   )
   const hasSavedData = hasCheckoutData(form)
   const [errors, setErrors] = useState<CheckoutErrors>({})
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submission, setSubmission] =
     useState<CheckoutSubmissionResult | null>(null)
@@ -193,15 +193,6 @@ export function CheckoutPage() {
     resetShippingQuote()
   }
 
-  function handlePaymentChange(method: PaymentMethod) {
-    if (submission) {
-      return
-    }
-
-    setPaymentMethod(method)
-    setSubmitError(null)
-  }
-
   function handleShippingChange(id: string) {
     if (submission) {
       return
@@ -299,7 +290,7 @@ export function CheckoutPage() {
     try {
       const payload = buildCheckoutPayload(
         form,
-        paymentMethod,
+        PAYMENT_METHOD,
         lines,
         selectedShipping.id,
       )
@@ -524,12 +515,10 @@ export function CheckoutPage() {
               </div>
 
               <CheckoutSummary
-                paymentMethod={paymentMethod}
                 isSubmitting={isSubmitting}
                 submission={submission}
                 submitError={submitError}
                 selectedShipping={selectedShipping}
-                onPaymentChange={handlePaymentChange}
               />
             </div>
           </form>

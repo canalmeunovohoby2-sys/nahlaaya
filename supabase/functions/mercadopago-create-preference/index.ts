@@ -272,7 +272,6 @@ Deno.serve(async (request) => {
     const preferencePayload = buildMercadoPagoPreferencePayload({
       orderId: order.id,
       orderNumber: order.order_number,
-      paymentMethod: order.payment_method,
       items,
       shippingCents,
       payerName: customer.full_name,

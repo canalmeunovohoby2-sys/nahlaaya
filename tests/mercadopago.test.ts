@@ -192,7 +192,6 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   const payload = buildMercadoPagoPreferencePayload({
     orderId: 42,
     orderNumber: 'NA-20261202-000042',
-    paymentMethod: 'pix',
     items: [
       {
         id: 'produto-1',
@@ -223,16 +222,12 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
   assert.equal(payload.payer.name, 'Cliente')
   assert.equal(payload.payer.surname, 'Teste')
   assert.equal(payload.payer.email, 'cliente@example.com')
-  assert.equal(payload.payment_methods?.installments, undefined)
-  assert.deepEqual(
-    payload.payment_methods?.excluded_payment_types.map((type) => type.id),
-    ['credit_card', 'debit_card', 'ticket', 'prepaid_card', 'atm'],
-  )
+  assert.deepEqual(payload.payment_methods, { installments: 3 })
   assert.equal(payload.expires, true)
 })
 
-test('preferência exclui apenas os tipos incompatíveis com a forma escolhida', () => {
-  const base = {
+test('preferência não envia exclusões de meios de pagamento', () => {
+  const payload = buildMercadoPagoPreferencePayload({
     orderId: 42,
     orderNumber: 'NA-1',
     items: [
@@ -253,33 +248,16 @@ test('preferência exclui apenas os tipos incompatíveis com a forma escolhida',
     },
     notificationUrl: webhookUrl,
     expiresAt: null,
-  }
-
-  const debit = buildMercadoPagoPreferencePayload({
-    ...base,
-    paymentMethod: 'debit',
-  })
-  const credit = buildMercadoPagoPreferencePayload({
-    ...base,
-    paymentMethod: 'credit',
   })
 
-  assert.deepEqual(
-    debit.payment_methods?.excluded_payment_types.map((type) => type.id),
-    ['credit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
-  )
-  assert.deepEqual(
-    credit.payment_methods?.excluded_payment_types.map((type) => type.id),
-    ['debit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
-  )
-  assert.equal(credit.payment_methods?.installments, 3)
+  assert.deepEqual(payload.payment_methods, { installments: 3 })
+  assert.equal('excluded_payment_types' in payload.payment_methods, false)
 })
 
 test('preferência retorna o motivo real de erro do Mercado Pago', async () => {
   const payload = buildMercadoPagoPreferencePayload({
     orderId: 42,
     orderNumber: 'NA-1',
-    paymentMethod: 'debit',
     items: [
       {
         id: 'produto-1',
@@ -334,7 +312,6 @@ test('preferência rejeita URL de retorno sem HTTPS', () => {
     buildMercadoPagoPreferencePayload({
       orderId: 42,
       orderNumber: 'NA-1',
-      paymentMethod: 'pix',
       items: [
         {
           id: 'produto-1',

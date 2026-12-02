@@ -53,7 +53,6 @@ export interface MercadoPagoPreferenceItemInput {
 export interface MercadoPagoPreferenceInput {
   orderId: number
   orderNumber: string
-  paymentMethod: 'pix' | 'debit' | 'credit'
   items: MercadoPagoPreferenceItemInput[]
   shippingCents: number
   payerName: string
@@ -99,9 +98,8 @@ export interface MercadoPagoPreferencePayload {
   }
   expires?: boolean
   expiration_date_to?: string
-  payment_methods?: {
-    installments?: number
-    excluded_payment_types: Array<{ id: string }>
+  payment_methods: {
+    installments: number
   }
 }
 
@@ -326,18 +324,6 @@ export function buildMercadoPagoPreferencePayload(
     throw new HttpError(422, 'URL de retorno ou webhook inválida.')
   }
 
-  const excludedPaymentTypes: Record<
-    MercadoPagoPreferenceInput['paymentMethod'],
-    string[]
-  > = {
-    // Pix é bank_transfer. Mantém apenas bank_transfer habilitado.
-    pix: ['credit_card', 'debit_card', 'ticket', 'prepaid_card', 'atm'],
-    // Débito: mantém apenas debit_card habilitado.
-    debit: ['credit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
-    // Crédito: mantém apenas credit_card habilitado.
-    credit: ['debit_card', 'bank_transfer', 'ticket', 'prepaid_card', 'atm'],
-  }
-
   const payload: MercadoPagoPreferencePayload = {
     items,
     shipments: {
@@ -363,10 +349,7 @@ export function buildMercadoPagoPreferencePayload(
       order_number: input.orderNumber.trim(),
     },
     payment_methods: {
-      ...(input.paymentMethod === 'credit' ? { installments: 3 } : {}),
-      excluded_payment_types: excludedPaymentTypes[input.paymentMethod].map(
-        (id) => ({ id }),
-      ),
+      installments: 3,
     },
   }
 
