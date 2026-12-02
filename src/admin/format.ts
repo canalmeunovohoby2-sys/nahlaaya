@@ -8,8 +8,8 @@ import type {
 
 export const paymentMethodLabels: Record<PaymentMethod, string> = {
   pix: 'Pix',
-  debit: 'Débito',
-  credit: 'Crédito em 3x',
+  debit: 'Cartão à vista (1x)',
+  credit: 'Crédito (até 3x)',
 }
 
 export const paymentStatusLabels: Record<PaymentStatus, string> = {

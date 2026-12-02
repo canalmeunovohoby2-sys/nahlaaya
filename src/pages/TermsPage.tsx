@@ -30,7 +30,7 @@ const termsAndConditions: LegalPageContent = {
       id: 'precos-e-pagamento',
       title: 'Preços e formas de pagamento',
       paragraphs: [
-        'Os preços são exibidos em reais. A loja oferece as modalidades de pagamento mostradas no checkout: Pix, débito e crédito em 3x. O valor do Pix corresponde a 90% do total exibido para o crédito em 3x, conforme o cálculo apresentado no site.',
+        'Os preços são exibidos em reais. A loja oferece as modalidades de pagamento mostradas no checkout: Pix, Cartão à vista (1x) e Crédito (até 3x). O valor do Pix corresponde a 90% do preço de Crédito (até 3x), conforme o cálculo apresentado no site.',
         'O valor final é confirmado a partir dos itens, da modalidade escolhida e das condições vigentes no momento do pedido. Nesta etapa, o site registra o pedido com pagamento pendente e não realiza cobrança automática.',
         'O checkout não solicita número de cartão nem dados bancários. A escolha da modalidade não representa, por si só, a aprovação ou a captura do pagamento.',
       ],

@@ -26,6 +26,7 @@ export interface AdminOrderListItem {
   total_cents: number
   payment_status: PaymentStatus
   delivery_status: DeliveryStatus
+  payment_reconciliation_status: string | null
   created_at: string
   customer_name: string
   customer_email: string
@@ -115,6 +116,7 @@ export interface AdminOrderDetail {
   total_cents: number
   payment_status: PaymentStatus
   delivery_status: DeliveryStatus
+  payment_reconciliation_status: string | null
   payment_provider: string | null
   payment_reference: string | null
   shipping_provider: string | null

@@ -12,6 +12,10 @@ import {
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
 import { verifyOrderAccessToken } from '../_shared/order-access.ts'
+import {
+  isStockUnavailableError,
+  recordStockUnavailableReconciliation,
+} from '../_shared/payment-reconciliation.ts'
 import { enforceRateLimit } from '../_shared/rate-limit.ts'
 import { getServiceClient } from '../_shared/supabase.ts'
 
@@ -29,6 +33,7 @@ interface OrderRow {
   order_number: string
   payment_status: string
   payment_reference: string | null
+  payment_reconciliation_status: string | null
   total_cents: number
 }
 
@@ -87,7 +92,9 @@ Deno.serve(async (request) => {
 
     const { data: orderData, error: orderError } = await client
       .from('orders')
-      .select('id,order_number,payment_status,payment_reference,total_cents')
+      .select(
+        'id,order_number,payment_status,payment_reference,payment_reconciliation_status,total_cents',
+      )
       .eq('id', orderAccess.orderId)
       .eq('order_number', orderAccess.orderNumber)
       .maybeSingle()
@@ -124,6 +131,9 @@ Deno.serve(async (request) => {
       throw new HttpError(409, 'Pagamento não corresponde ao pedido.')
     }
 
+    let orderStatus = order.payment_status
+    let reconciliationStatus = order.payment_reconciliation_status
+
     // Fallback idempotente: se o webhook atrasar, a consulta de status também
     // confirma o pagamento e dispara a baixa de estoque uma única vez.
     if (order.payment_status === 'pending' && payment.status === 'approved') {
@@ -140,19 +150,44 @@ Deno.serve(async (request) => {
         confirmation,
       )
 
-      if (decision.kind !== 'paid') {
+      if (decision.kind === 'paid') {
+        orderStatus = 'paid'
+      } else if (decision.kind === 'error') {
+        if (isStockUnavailableError(confirmationError)) {
+          await recordStockUnavailableReconciliation(
+            client,
+            order.id,
+            paymentId,
+            order.total_cents,
+          )
+          orderStatus = 'pending'
+          reconciliationStatus = 'stock_unavailable'
+        } else {
+          console.error('[mercadopago-payment-status] confirmação pendente', {
+            orderId: order.id,
+            message: decision.message,
+          })
+        }
+      } else {
+        if (decision.reason === 'reservation_expired') {
+          orderStatus = 'cancelled'
+        }
+
         console.error('[mercadopago-payment-status] confirmação pendente', {
           orderId: order.id,
-          message:
-            decision.kind === 'error'
-              ? decision.message
-              : decision.reason,
+          message: decision.reason,
         })
       }
     }
 
     return jsonResponse(
-      buildPublicPaymentResponse(payment, paymentId, order.order_number),
+      buildPublicPaymentResponse(
+        payment,
+        paymentId,
+        order.order_number,
+        orderStatus,
+        reconciliationStatus,
+      ),
       200,
       { ...headers, 'Cache-Control': 'no-store' },
     )

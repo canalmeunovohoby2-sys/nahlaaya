@@ -232,6 +232,7 @@ test('preferência do Checkout Pro inclui itens, frete e retorno oficial', () =>
       { id: 'prepaid_card' },
       { id: 'atm' },
     ],
+    excluded_payment_methods: [{ id: 'bolbradesco' }, { id: 'pec' }],
   })
   assert.equal(payload.expires, true)
 })
@@ -281,6 +282,7 @@ test('preferência respeita os meios e parcelas de cada forma escolhida', () => 
       { id: 'prepaid_card' },
       { id: 'atm' },
     ],
+    excluded_payment_methods: [{ id: 'bolbradesco' }, { id: 'pec' }],
   })
   assert.deepEqual(cashCard.payment_methods, {
     installments: 1,
@@ -290,6 +292,7 @@ test('preferência respeita os meios e parcelas de cada forma escolhida', () => 
       { id: 'bank_transfer' },
       { id: 'prepaid_card' },
     ],
+    excluded_payment_methods: [{ id: 'bolbradesco' }, { id: 'pec' }],
   })
   assert.deepEqual(credit3x.payment_methods, {
     installments: 3,
@@ -300,6 +303,7 @@ test('preferência respeita os meios e parcelas de cada forma escolhida', () => 
       { id: 'prepaid_card' },
       { id: 'atm' },
     ],
+    excluded_payment_methods: [{ id: 'bolbradesco' }, { id: 'pec' }],
   })
 })
 
@@ -784,10 +788,18 @@ test('pagamento só confirma com BRL, pedido e valor corretos', () => {
   assert.equal(paymentMatchesOrder(payment, 42, 10000), true)
   assert.equal(paymentMatchesOrder(payment, 42, 10000), true)
   assert.equal(
+    paymentMatchesOrder(
+      { ...payment, transaction_amount: 101, installments: 1 },
+      42,
+      10000,
+    ),
+    true,
+  )
+  assert.equal(
     paymentMatchesOrder({ ...payment, currency_id: 'USD' }, 42, 10000),
     false,
   )
-  assert.equal(paymentMatchesOrder(payment, 42, 9999), false)
+  assert.equal(paymentMatchesOrder(payment, 42, 10001), false)
   assert.equal(paymentMatchesOrder(payment, 99, 10000), false)
 })
 

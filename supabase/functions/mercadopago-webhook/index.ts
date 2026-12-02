@@ -17,6 +17,10 @@ import {
   verifyMercadoPagoWebhookSignature,
 } from '../_shared/mercadopago.ts'
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
+import {
+  isStockUnavailableError,
+  recordStockUnavailableReconciliation,
+} from '../_shared/payment-reconciliation.ts'
 import { getServiceClient } from '../_shared/supabase.ts'
 
 interface OrderPaymentRow {
@@ -377,6 +381,32 @@ Deno.serve(async (request) => {
       const decision = decidePaymentConfirmation(error, confirmation)
 
       if (decision.kind === 'error') {
+        if (isStockUnavailableError(error)) {
+          await recordStockUnavailableReconciliation(
+            client,
+            order.id,
+            paymentId,
+            order.total_cents,
+          )
+          await completeNotification(
+            client,
+            eventId,
+            'reconciliation_required',
+            order.id,
+            'Pagamento aprovado, mas o estoque do pedido acabou.',
+          )
+
+          return jsonResponse(
+            {
+              received: true,
+              paid: false,
+              reconciliationRequired: true,
+              reason: 'stock_unavailable',
+            },
+            200,
+          )
+        }
+
         throw new HttpError(409, decision.message)
       }
 

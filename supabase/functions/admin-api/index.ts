@@ -69,6 +69,7 @@ function orderListItem(order: Record<string, unknown>) {
     total_cents: order.total_cents,
     payment_status: order.payment_status,
     delivery_status: order.delivery_status,
+    payment_reconciliation_status: order.payment_reconciliation_status ?? null,
     created_at: order.created_at,
     customer_name: customer?.full_name ?? '',
     customer_email: customer?.email ?? '',

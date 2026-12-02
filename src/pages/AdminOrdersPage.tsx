@@ -531,6 +531,12 @@ export function AdminOrdersPage() {
                         <span className={statusTone(order.payment_status)}>
                           {paymentStatusLabels[order.payment_status]}
                         </span>
+                        {order.payment_reconciliation_status ===
+                        'stock_unavailable' ? (
+                          <span className="admin-order-alert">
+                            Estoque esgotado pós-pagamento
+                          </span>
+                        ) : null}
                       </td>
                       <td>
                         <div className="admin-orders-row-actions">

@@ -22,7 +22,7 @@ export function CartSummary() {
       </p>
 
       <div className="cart-summary__pix">
-        <span className="cart-summary__pix-label">Total no Pix</span>
+        <span className="cart-summary__pix-label">Pix</span>
         <strong className="cart-summary__pix-value">
           {formatCurrency(subtotalPix)}
         </strong>
@@ -30,11 +30,11 @@ export function CartSummary() {
 
       <div className="cart-summary__rows">
         <div className="summary-row">
-          <span>Total no débito</span>
+          <span>Cartão à vista (1x)</span>
           <strong>{formatCurrency(subtotalDebit)}</strong>
         </div>
         <div className="summary-row">
-          <span>Total no crédito em 3x</span>
+          <span>Crédito (até 3x)</span>
           <strong>{formatCurrency(installmentTotal)}</strong>
         </div>
         <div className="summary-row summary-row--installment">

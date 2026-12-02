@@ -54,6 +54,8 @@ export interface MercadoPagoPayment {
   status: string
   statusDetail: string | null
   orderNumber: string
+  orderStatus: string
+  paymentReconciliationStatus: string | null
   qrCode: string | null
   qrCodeBase64: string | null
   ticketUrl: string | null

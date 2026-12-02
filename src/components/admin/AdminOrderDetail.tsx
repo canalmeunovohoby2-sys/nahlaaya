@@ -253,6 +253,16 @@ export function AdminOrderDetailPanel({
         </div>
       </div>
 
+      {order.payment_reconciliation_status === 'stock_unavailable' ? (
+        <div className="admin-order-alert admin-order-alert--detail" role="alert">
+          <strong>Atenção: pagamento aprovado sem estoque</strong>
+          <p>
+            O Mercado Pago aprovou o pagamento, mas o estoque acabou antes da
+            confirmação. Avalie reposição ou estorno manual.
+          </p>
+        </div>
+      ) : null}
+
       <div className="admin-order-detail__grid">
         <div className="admin-detail-block">
           <h3>Cliente</h3>

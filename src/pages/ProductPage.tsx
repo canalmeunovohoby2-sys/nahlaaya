@@ -171,7 +171,7 @@ function ProductPageContent({ slug }: { slug: string }) {
 
             <div className="product-pricing">
               <div className="product-pricing__pix">
-                <span className="product-pricing__eyebrow">À vista no Pix</span>
+                <span className="product-pricing__eyebrow">Pix</span>
                 <strong className="product-pricing__pix-value">
                   {formatCurrency(product.pixPrice)}
                 </strong>
@@ -179,7 +179,9 @@ function ProductPageContent({ slug }: { slug: string }) {
 
               <div className="product-pricing__alternatives">
                 <div className="product-pricing__option">
-                  <span className="product-pricing__option-label">No débito</span>
+                  <span className="product-pricing__option-label">
+                    Cartão à vista (1x)
+                  </span>
                   <strong className="product-pricing__option-value">
                     {formatCurrency(product.debitPrice)}
                   </strong>
@@ -187,7 +189,7 @@ function ProductPageContent({ slug }: { slug: string }) {
 
                 <div className="product-pricing__option">
                   <span className="product-pricing__option-label">
-                    No cartão · 3x
+                    Crédito (até 3x)
                   </span>
                   <strong className="product-pricing__option-value">
                     {formatCurrency(getInstallmentAmount(product.installmentTotal))}

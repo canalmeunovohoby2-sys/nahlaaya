@@ -109,24 +109,48 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
     }
   }, [orderAccessToken, paymentId])
 
+  const orderConfirmed = payment?.orderStatus === 'paid'
+  const stockUnavailable =
+    payment?.paymentReconciliationStatus === 'stock_unavailable'
+
   useEffect(() => {
-    if (payment && isApproved(payment.status)) {
+    if (orderConfirmed) {
       clearCart()
     }
-  }, [clearCart, payment])
+  }, [clearCart, orderConfirmed])
 
   const status = payment?.status ?? queryStatus
   const approved = isApproved(status)
   const failed = isFailure(status)
 
   const content = useMemo(() => {
-    if (approved) {
+    if (stockUnavailable) {
+      return {
+        eyebrow: 'Pagamento recebido',
+        title: 'Pagamento recebido, mas o item esgotou',
+        description:
+          'Recebemos seu pagamento, mas o último item esgotou antes da confirmação do pedido. Nossa equipe entrará em contato para estorno ou reposição.',
+        tone: 'pending',
+      }
+    }
+
+    if (orderConfirmed) {
       return {
         eyebrow: 'Pagamento confirmado',
         title: 'Pagamento aprovado',
         description:
           'Recebemos a confirmação do Mercado Pago. Seu pedido seguirá para separação e envio.',
         tone: 'success',
+      }
+    }
+
+    if (approved) {
+      return {
+        eyebrow: 'Pagamento recebido',
+        title: 'Pagamento recebido; pedido em análise',
+        description:
+          'O Mercado Pago aprovou o pagamento, mas o pedido ainda não foi confirmado. Nossa equipe está verificando os dados para concluir a compra.',
+        tone: 'pending',
       }
     }
 
@@ -157,7 +181,7 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
         'A confirmação definitiva é registrada pelo webhook do Mercado Pago. Esta página será atualizada quando o status estiver disponível.',
       tone: 'pending',
     }
-  }, [approved, failed, kind])
+  }, [approved, failed, kind, orderConfirmed, stockUnavailable])
 
   return (
     <section className="order-status-section">
@@ -176,7 +200,11 @@ export function OrderStatusPage({ kind }: OrderStatusPageProps) {
           {payment ? (
             <div className="order-status-card__status" role="status">
               <strong>{getMercadoPagoStatusLabel(payment.status)}</strong>
-              <span>Status consultado diretamente no Mercado Pago.</span>
+              <span>
+                {stockUnavailable
+                  ? 'Pagamento recebido. Pedido aguardando análise de estoque.'
+                  : 'Status consultado diretamente no Mercado Pago.'}
+              </span>
             </div>
           ) : null}
 

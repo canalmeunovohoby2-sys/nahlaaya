@@ -52,7 +52,7 @@ Deno.serve(async (request) => {
     if (releaseError) {
       throw new HttpError(
         503,
-        'Não foi possível preparar as reservas de estoque. Tente novamente.',
+        'Não foi possível preparar os dados de envio. Tente novamente.',
       )
     }
 
@@ -73,7 +73,7 @@ Deno.serve(async (request) => {
       {
         status: 'pending-payment',
         message:
-          'Pedido recebido. Os itens ficam reservados durante o prazo de pagamento. O pagamento está pendente e nenhuma cobrança foi realizada.',
+          'Pedido recebido. O prazo de pagamento está ativo. O pagamento está pendente e nenhuma cobrança foi realizada.',
         order: data,
         orderAccessToken: await signOrderAccessToken(
           Number(data?.id),

@@ -1,7 +1,6 @@
 import {
   buildMercadoPagoPreferencePayload,
   createMercadoPagoPreference,
-  getMercadoPagoPreference,
   readMercadoPagoPreferenceCheckoutUrl,
   readMercadoPagoPreferenceId,
 } from '../_shared/mercadopago.ts'
@@ -167,52 +166,8 @@ Deno.serve(async (request) => {
     ) {
       throw new HttpError(
         409,
-        'A reserva de estoque do pedido expirou. Refaça o checkout.',
+        'O prazo de pagamento do pedido expirou. Refaça o checkout.',
       )
-    }
-
-    if (order.payment_preference_init_point) {
-      return jsonResponse(
-        {
-          provider: 'mercadopago',
-          preferenceId: order.payment_preference_id,
-          initPoint: order.payment_preference_init_point,
-          orderNumber: order.order_number,
-        },
-        200,
-        headers,
-      )
-    }
-
-    if (order.payment_preference_id) {
-      try {
-        const existingPreference = await getMercadoPagoPreference(
-          config,
-          order.payment_preference_id,
-        )
-        const existingUrl =
-          readMercadoPagoPreferenceCheckoutUrl(existingPreference)
-
-        if (existingUrl) {
-          await client
-            .from('orders')
-            .update({ payment_preference_init_point: existingUrl })
-            .eq('id', order.id)
-
-          return jsonResponse(
-            {
-              provider: 'mercadopago',
-              preferenceId: order.payment_preference_id,
-              initPoint: existingUrl,
-              orderNumber: order.order_number,
-            },
-            200,
-            headers,
-          )
-        }
-      } catch {
-        // Preferência antiga indisponível: cria uma nova abaixo.
-      }
     }
 
     const { data: customerData, error: customerError } = await client
@@ -289,7 +244,7 @@ Deno.serve(async (request) => {
     const preference = await createMercadoPagoPreference(
       config,
       preferencePayload,
-      `nahla-aya-order-${order.id}-preference-${order.payment_method}`,
+      `nahla-aya-order-${order.id}-preference-${order.payment_method}-${crypto.randomUUID()}`,
     )
     const preferenceId = readMercadoPagoPreferenceId(preference)
     const initPoint = readMercadoPagoPreferenceCheckoutUrl(preference)

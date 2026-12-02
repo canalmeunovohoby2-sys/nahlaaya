@@ -104,6 +104,7 @@ export interface MercadoPagoPreferencePayload {
   payment_methods: {
     installments?: number
     excluded_payment_types: Array<{ id: string }>
+    excluded_payment_methods: Array<{ id: string }>
   }
 }
 
@@ -119,6 +120,8 @@ export interface PublicPaymentResponse extends PixPaymentData {
   status: string
   statusDetail: string | null
   orderNumber: string
+  orderStatus: string
+  paymentReconciliationStatus: string | null
 }
 
 export function extractPixPaymentData(
@@ -150,6 +153,8 @@ export function buildPublicPaymentResponse(
   payment: Record<string, unknown>,
   paymentId: string,
   orderNumber: string,
+  orderStatus = 'pending',
+  paymentReconciliationStatus: string | null = null,
 ): PublicPaymentResponse {
   return {
     provider: 'mercadopago',
@@ -158,6 +163,8 @@ export function buildPublicPaymentResponse(
     statusDetail:
       typeof payment.status_detail === 'string' ? payment.status_detail : null,
     orderNumber,
+    orderStatus,
+    paymentReconciliationStatus,
     ...extractPixPaymentData(payment),
   }
 }
@@ -267,7 +274,7 @@ function normalizePreferencePaymentMethod(
     return 'credit_3x'
   }
 
-  throw new HttpError(422, 'Forma de pagamento inválida.')
+  throw new HttpError(400, 'Forma de pagamento inválida.')
 }
 
 export function buildMercadoPagoPreferencePayload(
@@ -395,6 +402,7 @@ export function buildMercadoPagoPreferencePayload(
         ? { installments: config.installments }
         : {}),
       excluded_payment_types: config.excluded.map((id) => ({ id })),
+      excluded_payment_methods: [{ id: 'bolbradesco' }, { id: 'pec' }],
     },
   }
 
@@ -629,7 +637,6 @@ export function paymentMatchesOrder(
 ): boolean {
   const reference = String(payment.external_reference ?? '')
   const amount = Number(payment.transaction_amount)
-  const installments = Number(payment.installments)
 
   if (
     reference !== String(orderId) ||
@@ -641,13 +648,8 @@ export function paymentMatchesOrder(
 
   const amountCents = Math.round(amount * 100)
 
-  // Parcelamento com juros pode elevar o valor pago acima do total do pedido.
-  // Nunca aceitamos pagamento abaixo do total.
-  if (Number.isFinite(installments) && installments > 1) {
-    return amountCents >= totalCents
-  }
-
-  return amountCents === totalCents
+  // Tarifas/juros podem elevar o valor pago. Nunca aceitamos abaixo do total.
+  return amountCents >= totalCents
 }
 
 function parseSignatureHeader(

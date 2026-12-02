@@ -923,6 +923,38 @@
   font-size: 11px !important;
 }
 
+.admin-order-alert {
+  display: block;
+  margin-top: 5px;
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.admin-order-alert--detail {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(161, 63, 47, 0.28);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: rgba(161, 63, 47, 0.06);
+}
+
+.admin-order-alert--detail strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.admin-order-alert--detail p {
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
 .admin-order-totals {
   display: grid;
   grid-template-columns: 1fr 1fr;
