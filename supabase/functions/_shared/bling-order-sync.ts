@@ -201,6 +201,71 @@ async function findContactId(
   return null
 }
 
+async function findProductId(
+  accessToken: string,
+  sku: string,
+): Promise<number | null> {
+  const query = new URLSearchParams({
+    pagina: '1',
+    limite: '50',
+    criterio: '5',
+    tipo: 'T',
+  })
+  query.append('codigos[]', sku)
+  const data = await blingRequest(
+    accessToken,
+    `/produtos?${query.toString()}`,
+  )
+
+  if (!Array.isArray(data)) {
+    return null
+  }
+
+  for (const item of data) {
+    if (!item || typeof item !== 'object') {
+      continue
+    }
+
+    const product = item as Record<string, unknown>
+    const id = Number(product.id)
+    const code =
+      typeof product.codigo === 'string'
+        ? product.codigo
+        : String(product.codigo ?? '')
+
+    if (Number.isSafeInteger(id) && id > 0 && code === sku) {
+      return id
+    }
+  }
+
+  return null
+}
+
+function contactPayload(
+  customer: BlingOrderCustomer,
+  address: BlingOrderAddress,
+  document: string,
+): Record<string, unknown> {
+  return {
+    nome: customer.full_name,
+    tipo: document.length === 14 ? 'J' : 'F',
+    numeroDocumento: document,
+    email: customer.email,
+    telefone: customer.phone,
+    endereco: {
+      geral: {
+        endereco: address.street,
+        numero: address.number,
+        complemento: address.complement,
+        bairro: address.neighborhood,
+        municipio: address.city,
+        uf: address.state,
+        cep: address.cep,
+      },
+    },
+  }
+}
+
 async function createContact(
   accessToken: string,
   customer: BlingOrderCustomer,
@@ -209,24 +274,7 @@ async function createContact(
 ): Promise<number> {
   const data = await blingRequest(accessToken, '/contatos', {
     method: 'POST',
-    body: JSON.stringify({
-      nome: customer.full_name,
-      tipo: document.length === 14 ? 'J' : 'F',
-      numeroDocumento: document,
-      email: customer.email,
-      telefone: customer.phone,
-      endereco: {
-        geral: {
-          endereco: address.street,
-          numero: address.number,
-          complemento: address.complement,
-          bairro: address.neighborhood,
-          municipio: address.city,
-          uf: address.state,
-          cep: address.cep,
-        },
-      },
-    }),
+    body: JSON.stringify(contactPayload(customer, address, document)),
   })
 
   if (!data || typeof data !== 'object') {
@@ -240,6 +288,19 @@ async function createContact(
   }
 
   return id
+}
+
+async function updateContact(
+  accessToken: string,
+  contactId: number,
+  customer: BlingOrderCustomer,
+  address: BlingOrderAddress,
+  document: string,
+): Promise<void> {
+  await blingRequest(accessToken, `/contatos/${contactId}`, {
+    method: 'PUT',
+    body: JSON.stringify(contactPayload(customer, address, document)),
+  })
 }
 
 async function findSaleId(
@@ -425,6 +486,29 @@ export async function syncOrderToBling(
     throw new HttpError(409, 'Somente pedidos pagos podem ser enviados ao Bling.')
   }
 
+  const lockToken = crypto.randomUUID()
+  const { data: claimed, error: claimError } = await client.rpc(
+    'claim_bling_sync',
+    {
+      p_order_id: order.id,
+      p_token: lockToken,
+      p_lease_seconds: 300,
+    },
+  )
+
+  if (claimError) {
+    throw new HttpError(503, 'Não foi possível travar a sincronização do pedido.')
+  }
+
+  if (!claimed) {
+    return {
+      ok: false,
+      orderId: order.id,
+      error:
+        'A sincronização deste pedido já está em andamento. Aguarde a conclusão.',
+    }
+  }
+
   try {
     const accessToken = await getBlingAccessToken(client)
 
@@ -477,7 +561,9 @@ export async function syncOrderToBling(
 
     let contactId = await findContactId(accessToken, document)
 
-    if (!contactId) {
+    if (contactId) {
+      await updateContact(accessToken, contactId, customer, address, document)
+    } else {
       contactId = await createContact(accessToken, customer, address, document)
     }
 
@@ -494,6 +580,34 @@ export async function syncOrderToBling(
         throw new HttpError(409, 'Pedido sem itens para enviar ao Bling.')
       }
 
+      const productsBySku = new Map<string, number>()
+
+      for (const item of items) {
+        const sku = String(
+          item.products?.sku || item.product_id,
+        ).trim()
+
+        if (!sku) {
+          throw new HttpError(
+            409,
+            'Um item do pedido está sem SKU para sincronizar com o Bling.',
+          )
+        }
+
+        if (!productsBySku.has(sku)) {
+          const productId = await findProductId(accessToken, sku)
+
+          if (!productId) {
+            throw new HttpError(
+              409,
+              `SKU ${sku} não encontrado no Bling. Cadastre o produto com este código antes de sincronizar.`,
+            )
+          }
+
+          productsBySku.set(sku, productId)
+        }
+      }
+
       const payload = {
         numeroLoja: order.order_number,
         data: today(),
@@ -501,6 +615,9 @@ export async function syncOrderToBling(
         dataPrevista: today(),
         contato: { id: contactId },
         itens: items.map((item) => {
+          const sku = String(
+            item.products?.sku || item.product_id,
+          ).trim()
           const unitCents =
             order.payment_method === 'debit'
               ? item.unit_debit_cents
@@ -509,7 +626,8 @@ export async function syncOrderToBling(
                 : item.unit_pix_cents
 
           return {
-            codigo: item.products?.sku || item.product_id,
+            produto: { id: productsBySku.get(sku) },
+            codigo: sku,
             descricao: item.product_name,
             quantidade: item.quantity,
             valor: money(unitCents),
@@ -606,6 +724,18 @@ export async function syncOrderToBling(
       blingNfeId: order.bling_nfe_id,
       blingNfeNumber: order.bling_nfe_number,
       error: message,
+    }
+  } finally {
+    const { error: releaseError } = await client.rpc('release_bling_sync', {
+      p_order_id: order.id,
+      p_token: lockToken,
+    })
+
+    if (releaseError) {
+      console.error('[bling-sync-order] falha ao liberar trava', {
+        orderId: order.id,
+        message: releaseError.message,
+      })
     }
   }
 }

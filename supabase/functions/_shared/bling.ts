@@ -265,29 +265,11 @@ export async function refreshBlingTokens(
   })
 }
 
-export async function saveBlingTokens(
-  client: ServiceClient,
-  tokens: BlingTokenResult,
-): Promise<void> {
-  const { error } = await client.from('bling_tokens').upsert(
-    {
-      id: 'default',
-      access_token: tokens.accessToken,
-      refresh_token: tokens.refreshToken,
-      expires_at: tokens.expiresAt,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' },
-  )
-
-  if (error) {
-    throw new HttpError(503, 'Não foi possível salvar os tokens do Bling.')
-  }
-}
-
-export async function getBlingAccessToken(
-  client: ServiceClient,
-): Promise<string> {
+async function readBlingToken(client: ServiceClient): Promise<{
+  accessToken: string
+  refreshToken: string
+  expiresAt: number
+} | null> {
   const { data, error } = await client
     .from('bling_tokens')
     .select('access_token,refresh_token,expires_at')
@@ -299,19 +281,141 @@ export async function getBlingAccessToken(
   }
 
   if (!data) {
+    return null
+  }
+
+  return {
+    accessToken: String(data.access_token),
+    refreshToken: String(data.refresh_token),
+    expiresAt: new Date(String(data.expires_at)).getTime(),
+  }
+}
+
+async function waitForBlingRefresh(
+  client: ServiceClient,
+): Promise<string | null> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const token = await readBlingToken(client)
+
+    if (
+      token &&
+      Number.isFinite(token.expiresAt) &&
+      token.expiresAt - Date.now() > REFRESH_WINDOW_MS
+    ) {
+      return token.accessToken
+    }
+  }
+
+  return null
+}
+
+export async function saveBlingTokens(
+  client: ServiceClient,
+  tokens: BlingTokenResult,
+): Promise<void> {
+  let lastError: string | null = null
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { error } = await client.from('bling_tokens').upsert(
+      {
+        id: 'default',
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken,
+        expires_at: tokens.expiresAt,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' },
+    )
+
+    if (!error) {
+      return
+    }
+
+    lastError = error.message
+
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+  }
+
+  console.error('[bling] falha ao salvar tokens rotacionados', {
+    message: lastError,
+  })
+  throw new HttpError(503, 'Não foi possível salvar os tokens do Bling.')
+}
+
+export async function getBlingAccessToken(
+  client: ServiceClient,
+): Promise<string> {
+  const initial = await readBlingToken(client)
+
+  if (!initial) {
     throw new HttpError(409, 'Bling não conectado.')
   }
 
-  const expiresAt = new Date(String(data.expires_at)).getTime()
-
-  if (Number.isFinite(expiresAt) && expiresAt - Date.now() > REFRESH_WINDOW_MS) {
-    return String(data.access_token)
+  if (
+    Number.isFinite(initial.expiresAt) &&
+    initial.expiresAt - Date.now() > REFRESH_WINDOW_MS
+  ) {
+    return initial.accessToken
   }
 
-  const refreshed = await refreshBlingTokens(String(data.refresh_token))
-  await saveBlingTokens(client, refreshed)
+  const lockToken = crypto.randomUUID()
+  const { data: claimed, error: claimError } = await client.rpc(
+    'claim_bling_refresh',
+    {
+      p_token: lockToken,
+      p_lease_seconds: 60,
+    },
+  )
 
-  return refreshed.accessToken
+  if (claimError) {
+    throw new HttpError(503, 'Não foi possível travar a renovação do Bling.')
+  }
+
+  if (!claimed) {
+    const refreshedToken = await waitForBlingRefresh(client)
+
+    if (refreshedToken) {
+      return refreshedToken
+    }
+
+    throw new HttpError(
+      409,
+      'A renovação do token do Bling já está em andamento. Tente novamente.',
+    )
+  }
+
+  try {
+    const current = await readBlingToken(client)
+
+    if (!current) {
+      throw new HttpError(409, 'Bling não conectado.')
+    }
+
+    if (
+      Number.isFinite(current.expiresAt) &&
+      current.expiresAt - Date.now() > REFRESH_WINDOW_MS
+    ) {
+      return current.accessToken
+    }
+
+    const refreshed = await refreshBlingTokens(current.refreshToken)
+    await saveBlingTokens(client, refreshed)
+
+    return refreshed.accessToken
+  } finally {
+    const { error: releaseError } = await client.rpc('release_bling_refresh', {
+      p_token: lockToken,
+    })
+
+    if (releaseError) {
+      console.error('[bling] falha ao liberar trava de refresh', {
+        message: releaseError.message,
+      })
+    }
+  }
 }
 
 export async function getBlingConnectionStatus(
