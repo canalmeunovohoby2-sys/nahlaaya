@@ -1,5 +1,6 @@
 import { getBlingAccessToken, type ServiceClient } from './bling.ts'
 import { HttpError } from './http.ts'
+import { isValidDocument } from './validation.ts'
 
 const BLING_API_BASE = 'https://api.bling.com.br/Api/v3'
 
@@ -310,20 +311,23 @@ function contactPayload(
   const type = document.length === 14 ? 'J' : 'F'
   const email = customer.email.trim().toLowerCase()
   const phone = normalizePhone(customer.phone)
+  const clean = (value: string, fallback: string, max: number): string =>
+    (value.trim().replace(/\s+/g, ' ') || fallback).slice(0, max)
+  const cepDigits = digits(address.cep)
   const payload: Record<string, unknown> = {
-    nome: customer.full_name.trim() || 'Cliente',
+    nome: clean(customer.full_name, 'Cliente', 100),
     tipo: type,
     numeroDocumento: document,
     situacao: 'A',
     endereco: {
       geral: {
-        endereco: address.street.trim() || 'Não informado',
-        numero: address.number.trim() || 'S/N',
-        complemento: address.complement.trim(),
-        bairro: address.neighborhood.trim() || 'Centro',
-        municipio: address.city.trim() || 'Não informado',
+        endereco: clean(address.street, 'Não informado', 60),
+        numero: clean(address.number, 'S/N', 10),
+        complemento: address.complement.trim().replace(/\s+/g, ' ').slice(0, 60),
+        bairro: clean(address.neighborhood, 'Centro', 60),
+        municipio: clean(address.city, 'Não informado', 60),
         uf: address.state.trim().toUpperCase().slice(0, 2),
-        cep: digits(address.cep),
+        cep: cepDigits.length === 8 ? cepDigits : '00000000',
       },
     },
     ...phone,
@@ -633,12 +637,50 @@ export async function syncOrderToBling(
       )
     }
 
+    if (!isValidDocument(document)) {
+      throw new HttpError(
+        409,
+        'CPF inválido recusado pelo Bling. Verifique o CPF/CNPJ do comprador.',
+      )
+    }
+
     let contactId = await findContactId(accessToken, document)
 
     if (contactId) {
-      await updateContact(accessToken, contactId, customer, address, document)
+      try {
+        await updateContact(accessToken, contactId, customer, address, document)
+      } catch (updateError) {
+        console.warn('[bling-sync-order] atualização do contato ignorada', {
+          contactId,
+          message:
+            updateError instanceof Error
+              ? updateError.message
+              : 'erro desconhecido',
+        })
+      }
     } else {
-      contactId = await createContact(accessToken, customer, address, document)
+      try {
+        contactId = await createContact(
+          accessToken,
+          customer,
+          address,
+          document,
+        )
+      } catch (createError) {
+        const detail =
+          createError instanceof Error
+            ? createError.message
+            : 'erro desconhecido'
+
+        if (/cpf|cnpj|documento|numerodocumento/i.test(detail)) {
+          throw new HttpError(
+            409,
+            `CPF inválido recusado pelo Bling. ${detail}`,
+          )
+        }
+
+        throw createError
+      }
     }
 
     let saleId = await findSaleId(accessToken, order.order_number)
