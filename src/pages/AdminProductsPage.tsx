@@ -10,6 +10,12 @@ import { AdminProductEditor } from '../components/admin/AdminProductEditor'
 import { ProductImage } from '../components/ui/ProductImage'
 import { formatCents } from '../admin/format'
 import { usePageTitle } from '../hooks/usePageTitle'
+import {
+  formatCurrencyInputFromCents,
+  formatCurrencyInputOnBlur,
+  parseCurrencyInput,
+  sanitizeCurrencyInput,
+} from '../lib/currency-input'
 import { pricingFromPixCents } from '../lib/product-pricing'
 import { backendMode } from '../services/supabase/client'
 import type { AdminProduct } from '../types/admin'
@@ -27,24 +33,6 @@ type ToastTone = 'success' | 'error'
 interface ToastState {
   message: string
   tone: ToastTone
-}
-
-function priceInputValue(cents: number): string {
-  return (cents / 100).toFixed(2).replace('.', ',')
-}
-
-function parsePriceCents(value: string): number {
-  const normalized = value.trim().replace(/^R\$\s*/i, '')
-
-  if (!normalized) {
-    return Number.NaN
-  }
-
-  const parsed = normalized.includes(',')
-    ? normalized.replace(/\./g, '').replace(',', '.')
-    : normalized
-
-  return Math.round(Number(parsed) * 100)
 }
 
 function categoryValue(value: string | null): '' | 'masculino' | 'feminino' {
@@ -69,7 +57,7 @@ function AdminProductRow({
   onToast,
 }: ProductRowProps) {
   const [priceInput, setPriceInput] = useState(
-    priceInputValue(product.pixPriceCents),
+    formatCurrencyInputFromCents(product.pixPriceCents),
   )
   const [stock, setStock] = useState(String(product.stock))
   const [active, setActive] = useState(product.active)
@@ -77,14 +65,14 @@ function AdminProductRow({
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const priceCents = parsePriceCents(priceInput)
+  const priceCents = parseCurrencyInput(priceInput)
   const priceValid =
     Number.isSafeInteger(priceCents) && priceCents >= 100
   const parsedStock = Number(stock)
   const stockValid =
     Number.isSafeInteger(parsedStock) && parsedStock >= 0
   const dirty =
-    priceInput !== priceInputValue(product.pixPriceCents) ||
+    parseCurrencyInput(priceInput) !== product.pixPriceCents ||
     stock !== String(product.stock) ||
     active !== product.active ||
     category !== categoryValue(product.category)
@@ -138,14 +126,14 @@ function AdminProductRow({
         category: category || null,
       }
 
-      if (priceInput !== priceInputValue(product.pixPriceCents)) {
+      if (priceCents !== product.pixPriceCents) {
         values.pixPriceCents = priceCents
       }
 
       const updated = await updateProduct(product.id, values, csrfToken)
 
       onUpdated(updated)
-      setPriceInput(priceInputValue(updated.pixPriceCents))
+      setPriceInput(formatCurrencyInputFromCents(updated.pixPriceCents))
       setStock(String(updated.stock))
       setActive(updated.active)
       setCategory(categoryValue(updated.category))
@@ -241,7 +229,13 @@ function AdminProductRow({
           <input
             value={priceInput}
             inputMode="decimal"
-            onChange={(event) => setPriceInput(event.target.value)}
+            onChange={(event) =>
+              setPriceInput(sanitizeCurrencyInput(event.target.value))
+            }
+            onFocus={(event) => event.currentTarget.select()}
+            onBlur={() =>
+              setPriceInput(formatCurrencyInputOnBlur(priceInput))
+            }
             aria-label={`Preço Pix de ${product.name}`}
             aria-invalid={!priceValid}
           />
@@ -251,7 +245,16 @@ function AdminProductRow({
         {preview ? formatCents(preview.debitCents) : '—'}
       </td>
       <td className="admin-preview-price">
-        {preview ? formatCents(preview.installmentCents) : '—'}
+        {preview ? (
+          <span className="admin-installment-preview">
+            <strong>
+              3x de {formatCents(Math.round(preview.installmentCents / 3))}
+            </strong>
+            <small>Total: {formatCents(preview.installmentCents)}</small>
+          </span>
+        ) : (
+          '—'
+        )}
       </td>
       <td>
         <div className="admin-stock-control">
@@ -557,7 +560,8 @@ export function AdminProductsPage() {
               <h2>Catálogo</h2>
               <p className="admin-card__hint">
                 Edite o preço Pix, o estoque e a categoria direto na tabela.
-                Débito e 3x são recalculados automaticamente.
+                Débito e 3x são recalculados automaticamente. O preço PIX já
+                contempla 10% de desconto sobre o valor total em 3x.
               </p>
             </div>
           </div>

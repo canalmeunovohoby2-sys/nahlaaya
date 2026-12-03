@@ -2293,6 +2293,25 @@
   font-family: var(--font-number);
 }
 
+.admin-installment-preview {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.35;
+}
+
+.admin-installment-preview strong {
+  color: var(--green-800);
+  font-family: var(--font-number);
+  font-size: 13px;
+}
+
+.admin-installment-preview small {
+  color: var(--muted);
+  font-family: var(--font-number);
+  font-size: 11px;
+}
+
 .admin-price-input {
   display: inline-flex;
   align-items: center;

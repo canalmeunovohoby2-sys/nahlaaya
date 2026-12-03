@@ -6,6 +6,12 @@ import {
   updateProductDetails,
 } from '../../admin/api'
 import { formatCents } from '../../admin/format'
+import {
+  formatCurrencyInputFromCents,
+  formatCurrencyInputOnBlur,
+  parseCurrencyInput,
+  sanitizeCurrencyInput,
+} from '../../lib/currency-input'
 import { prepareProductImage } from '../../lib/product-image'
 import type { PreparedProductImage } from '../../lib/product-image'
 import { pricingFromPixCents } from '../../lib/product-pricing'
@@ -15,18 +21,6 @@ interface AdminProductEditorProps {
   product?: AdminProduct
   onCancel: () => void
   onSaved: (product: AdminProduct) => void
-}
-
-function priceInputValue(cents: number): string {
-  return (cents / 100).toFixed(2).replace('.', ',')
-}
-
-function parsePriceCents(value: string): number {
-  const normalized = value.includes(',')
-    ? value.replace(/\./g, '').replace(',', '.')
-    : value
-
-  return Math.round(Number(normalized) * 100)
 }
 
 function normalizeSkuInput(value: string): string {
@@ -75,7 +69,7 @@ export function AdminProductEditor({
   )
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(
-    product ? priceInputValue(product.pixPriceCents) : '',
+    product ? formatCurrencyInputFromCents(product.pixPriceCents) : '',
   )
   const [stock, setStock] = useState(String(product?.stock ?? 0))
   const [active, setActive] = useState(product?.active ?? true)
@@ -84,7 +78,7 @@ export function AdminProductEditor({
   const [processingImage, setProcessingImage] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const parsedPixCents = parsePriceCents(price.trim())
+  const parsedPixCents = parseCurrencyInput(price.trim())
   const pricePreview =
     Number.isSafeInteger(parsedPixCents) && parsedPixCents >= 100
       ? pricingFromPixCents(parsedPixCents)
@@ -117,7 +111,7 @@ export function AdminProductEditor({
     event.preventDefault()
     const volumeValue = Number(volumeMl)
     const stockValue = Number(stock)
-    const pixPriceCents = parsePriceCents(price.trim())
+    const pixPriceCents = parseCurrencyInput(price.trim())
     const skuValue = normalizeSku(sku)
 
     if (!name.trim() || !brand.trim() || !concentration.trim()) {
@@ -229,8 +223,8 @@ export function AdminProductEditor({
           <p className="admin-eyebrow">Catálogo</p>
           <h2>{product ? 'Editar produto' : 'Cadastrar produto'}</h2>
           <p className="admin-card__hint">
-            O preço Pix é o valor principal. Débito e 3x são calculados
-            automaticamente a partir dele.
+            O preço PIX já contempla 10% de desconto sobre o total em 3x.
+            Débito e 3x são calculados automaticamente a partir dele.
           </p>
         </div>
         <button type="button" className="btn btn--outline btn--sm" onClick={onCancel}>
@@ -334,7 +328,11 @@ export function AdminProductEditor({
               id="product-price"
               inputMode="decimal"
               value={price}
-              onChange={(event) => setPrice(event.target.value)}
+              onChange={(event) =>
+                setPrice(sanitizeCurrencyInput(event.target.value))
+              }
+              onFocus={(event) => event.currentTarget.select()}
+              onBlur={() => setPrice(formatCurrencyInputOnBlur(price))}
               placeholder="307,80"
               required
             />
@@ -347,13 +345,22 @@ export function AdminProductEditor({
                     : '—'}
                 </strong>
               </span>
-              <span>
-                3x:{' '}
-                <strong>
-                  {pricePreview
-                    ? formatCents(pricePreview.installmentCents)
-                    : '—'}
-                </strong>
+              <span className="admin-installment-preview">
+                {pricePreview ? (
+                  <>
+                    <strong>
+                      3x de{' '}
+                      {formatCents(
+                        Math.round(pricePreview.installmentCents / 3),
+                      )}
+                    </strong>
+                    <small>
+                      Total: {formatCents(pricePreview.installmentCents)}
+                    </small>
+                  </>
+                ) : (
+                  '3x: —'
+                )}
               </span>
             </div>
           </div>
