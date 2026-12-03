@@ -128,8 +128,8 @@ export function AdminProductEditor({
       return
     }
 
-    if (!Number.isFinite(priceCents) || priceCents <= 0) {
-      setError('Informe um preço válido.')
+    if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
+      setError('Informe um preço válido a partir de R$ 1,00.')
       return
     }
 

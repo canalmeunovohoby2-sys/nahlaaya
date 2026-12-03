@@ -170,8 +170,8 @@ function readProductInput(body: unknown): ProductInput {
     throw new HttpError(400, 'Volume inválido.')
   }
 
-  if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {
-    throw new HttpError(400, 'Preço inválido.')
+  if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
+    throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
   }
 
   if (!Number.isSafeInteger(stock) || stock < 0) {
@@ -1037,6 +1037,30 @@ Deno.serve(async (request) => {
           throw new HttpError(400, 'Situação inválida.')
         }
         updates.active = body.active
+      }
+
+      if (body.priceCents !== undefined) {
+        const priceCents = Number(body.priceCents)
+
+        if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
+          throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
+        }
+
+        updates.installment_total_cents = priceCents
+        updates.pix_price_cents = Math.round(priceCents * 0.9)
+        updates.debit_price_cents = Math.round(priceCents / 1.1)
+      }
+
+      if (body.category !== undefined) {
+        if (
+          body.category !== null &&
+          body.category !== 'masculino' &&
+          body.category !== 'feminino'
+        ) {
+          throw new HttpError(400, 'Categoria inválida.')
+        }
+
+        updates.category = body.category
       }
 
       if (Object.keys(updates).length === 0) {

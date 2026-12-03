@@ -222,7 +222,12 @@ export async function getProducts(): Promise<AdminProduct[]> {
 
 export async function updateProduct(
   id: string,
-  values: { stock: number; active: boolean },
+  values: {
+    stock: number
+    active: boolean
+    priceCents?: number
+    category?: 'masculino' | 'feminino' | null
+  },
   csrfToken: string,
 ): Promise<AdminProduct> {
   if (backendMode === 'supabase') {

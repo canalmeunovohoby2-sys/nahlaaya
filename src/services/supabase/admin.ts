@@ -75,7 +75,12 @@ export async function getSupabaseProducts(): Promise<AdminProduct[]> {
 
 export async function updateSupabaseProduct(
   id: string,
-  values: { stock: number; active: boolean },
+  values: {
+    stock: number
+    active: boolean
+    priceCents?: number
+    category?: 'masculino' | 'feminino' | null
+  },
 ): Promise<AdminProduct> {
   const data = await adminRequest<{ product: AdminProduct }>(
     `product&id=${encodeURIComponent(id)}`,
