@@ -1,3 +1,5 @@
+import { getAllowedAppOrigins } from './app-origin.ts'
+
 export class HttpError extends Error {
   status: number
 
@@ -21,15 +23,17 @@ export function jsonResponse(
   })
 }
 
-export function corsHeaders(request: Request): Record<string, string> {
-  const allowedOrigin = Deno.env.get('APP_ORIGIN') ?? '*'
-  const requestOrigin = request.headers.get('Origin')
+export function corsHeaders(request?: Request): Record<string, string> {
+  const allowedOrigins = getAllowedAppOrigins()
+  const primaryOrigin = allowedOrigins[0] ?? 'https://nahlaaya.vercel.app'
+  const requestOrigin = request?.headers.get('Origin')?.trim()
+  const allowedOrigin =
+    requestOrigin && allowedOrigins.includes(requestOrigin)
+      ? requestOrigin
+      : primaryOrigin
 
   return {
-    'Access-Control-Allow-Origin':
-      allowedOrigin === '*' || requestOrigin === allowedOrigin
-        ? allowedOrigin
-        : allowedOrigin,
+    'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Headers':
       'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',

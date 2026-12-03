@@ -29,7 +29,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    void refresh()
+    const initialRefresh = window.setTimeout(() => {
+      void refresh()
+    }, 0)
 
     function handleCatalogChanged() {
       void refresh()
@@ -38,6 +40,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     window.addEventListener(CATALOG_CHANGED_EVENT, handleCatalogChanged)
 
     return () => {
+      window.clearTimeout(initialRefresh)
       window.removeEventListener(CATALOG_CHANGED_EVENT, handleCatalogChanged)
     }
   }, [refresh])

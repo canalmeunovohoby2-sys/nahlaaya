@@ -27,6 +27,7 @@
     "test:stock": "tsx --test tests/stock-availability.test.ts",
     "test:pricing": "tsx --test tests/product-pricing.test.ts",
     "test:currency": "tsx --test tests/currency-input.test.ts",
+    "test:cors": "tsx --test tests/cors.test.ts",
     "test:mercadopago": "tsx --test tests/mercadopago.test.ts",
     "test:whatsapp": "tsx --test tests/whatsapp.test.ts",
     "test:admin-whatsapp": "tsx --test tests/admin-whatsapp.test.ts"
