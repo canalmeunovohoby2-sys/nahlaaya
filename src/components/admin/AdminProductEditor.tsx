@@ -86,6 +86,10 @@ export function AdminProductEditor({
     parsedPixCents <= MAX_PRODUCT_PRICE_CENTS
       ? pricingFromPixCents(parsedPixCents)
       : null
+  const examplePreview = pricingFromPixCents(30780)
+  const previewToShow = pricePreview ?? (price.trim() ? null : examplePreview)
+  const generatedSkuPreview = normalizeSku(name)
+  const showGeneratedSku = !sku.trim() && Boolean(name.trim())
 
   async function handleImageChange(file: File | undefined) {
     if (!file) {
@@ -250,6 +254,10 @@ export function AdminProductEditor({
               onChange={(event) => setName(event.target.value)}
               required
             />
+            <p className="admin-field__hint">
+              Digite apenas o nome do perfume, sem repetir marca ou ml (Ex.:
+              Zuhoor, Asad, Khamrah).
+            </p>
           </div>
 
           <div className="admin-field admin-product-form__wide">
@@ -262,15 +270,41 @@ export function AdminProductEditor({
               }
               placeholder="Ex.: nome-do-perfume"
             />
-            <p className="admin-product-form__sku-hint">
-              Se ficar vazio, o código será gerado automaticamente a partir do
-              nome.
-            </p>
-            <p className="admin-product-form__sku-warning">
-              Importante: Esse mesmo código SKU também precisa ser cadastrado no
-              Bling de forma 100% idêntica (com as mesmas letras e traços) para
-              que a Nota Fiscal funcione automaticamente.
-            </p>
+            {showGeneratedSku ? (
+              <p className="admin-sku-preview">
+                Prévia do SKU gerado: <code>{generatedSkuPreview}</code>
+              </p>
+            ) : null}
+            <div className="admin-sku-alert" role="note">
+              <svg
+                className="admin-sku-alert__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 4 21 20H3L12 4Z"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M12 9v5M12 17.5h.01"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <div>
+                <strong>Atenção — Integração com Bling (NF-e):</strong>
+                <p>
+                  Este código SKU precisa ser cadastrado no Bling de forma 100%
+                  idêntica (com as mesmas letras minúsculas e traços) para que a
+                  Nota Fiscal seja gerada automaticamente. Se deixar vazio, o
+                  sistema gera o código a partir do nome.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="admin-field">
@@ -281,6 +315,9 @@ export function AdminProductEditor({
               onChange={(event) => setBrand(event.target.value)}
               required
             />
+            <p className="admin-field__hint">
+              Nome da casa/fabricante (Ex.: Mawwal, Lattafa, Armaf, Al Haramain).
+            </p>
           </div>
 
           <div className="admin-field">
@@ -294,6 +331,9 @@ export function AdminProductEditor({
               onChange={(event) => setVolumeMl(event.target.value)}
               required
             />
+            <p className="admin-field__hint">
+              Informe apenas números. Padrão da loja: 100 (para 100 ml).
+            </p>
           </div>
 
           <div className="admin-field">
@@ -305,6 +345,10 @@ export function AdminProductEditor({
               placeholder="EDP, EDT, Extrait de Parfum..."
               required
             />
+            <p className="admin-field__hint">
+              Sigla da fragrância. Padrão da loja: EDP (Eau de Parfum), EDT,
+              Parfum ou Extrait.
+            </p>
           </div>
 
           <div className="admin-field">
@@ -326,6 +370,10 @@ export function AdminProductEditor({
               <option value="feminino">Feminino</option>
               <option value="masculino">Masculino</option>
             </select>
+            <p className="admin-field__hint">
+              Define em qual aba da vitrine o perfume será exibido (Masculinos,
+              Femininos ou Ofertas).
+            </p>
           </div>
 
           <div className="admin-field">
@@ -344,33 +392,21 @@ export function AdminProductEditor({
               placeholder="307,80"
               required
             />
-            <div className="admin-price-preview">
-              <span>
-                Débito:{' '}
+            {previewToShow ? (
+              <p className="admin-price-preview">
+                Débito: <strong>{formatCents(previewToShow.debitCents)}</strong>
+                {' · '}
+                3x de{' '}
                 <strong>
-                  {pricePreview
-                    ? formatCents(pricePreview.debitCents)
-                    : '—'}
-                </strong>
-              </span>
-              <span className="admin-installment-preview">
-                {pricePreview ? (
-                  <>
-                    <strong>
-                      3x de{' '}
-                      {formatCents(
-                        Math.round(pricePreview.installmentCents / 3),
-                      )}
-                    </strong>
-                    <small>
-                      Total: {formatCents(pricePreview.installmentCents)}
-                    </small>
-                  </>
-                ) : (
-                  '3x: —'
-                )}
-              </span>
-            </div>
+                  {formatCents(Math.round(previewToShow.installmentCents / 3))}
+                </strong>{' '}
+                <span className="admin-price-preview__total">
+                  (Total: {formatCents(previewToShow.installmentCents)})
+                </span>
+              </p>
+            ) : (
+              <p className="admin-price-preview">Informe um preço válido.</p>
+            )}
           </div>
 
           <div className="admin-field">
@@ -399,8 +435,9 @@ export function AdminProductEditor({
               onChange={(event) => setWeightGrams(event.target.value)}
               placeholder="Ex.: 500"
             />
-            <p className="admin-product-form__hint">
-              Inclua neste peso a embalagem individual do perfume.
+            <p className="admin-field__hint">
+              Opcional — inclua frasco + caixa individual (Ex.: 700). Se deixar
+              vazio, usa o padrão da loja (700 g).
             </p>
           </div>
 
@@ -415,6 +452,7 @@ export function AdminProductEditor({
               onChange={(event) => setLengthCm(event.target.value)}
               placeholder="Ex.: 20"
             />
+            <p className="admin-field__hint">Opcional. Padrão da loja: 35 cm.</p>
           </div>
 
           <div className="admin-field">
@@ -428,6 +466,7 @@ export function AdminProductEditor({
               onChange={(event) => setWidthCm(event.target.value)}
               placeholder="Ex.: 15"
             />
+            <p className="admin-field__hint">Opcional. Padrão da loja: 25 cm.</p>
           </div>
 
           <div className="admin-field">
@@ -441,7 +480,15 @@ export function AdminProductEditor({
               onChange={(event) => setHeightCm(event.target.value)}
               placeholder="Ex.: 10"
             />
+            <p className="admin-field__hint">Opcional. Padrão da loja: 15 cm.</p>
           </div>
+
+          <p className="admin-field__hint admin-product-form__wide">
+            Para perfumes de tamanho padrão, você pode deixar Peso e Dimensões
+            em branco — o frete usará automaticamente a caixa padrão
+            configurada em Integrações (700 g · 35×25×15 cm). Preencha apenas
+            para kits ou frascos fora do padrão.
+          </p>
 
           <div className="admin-field admin-product-form__wide">
             <label htmlFor="product-description">Descrição</label>

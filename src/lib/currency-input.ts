@@ -25,6 +25,14 @@ export function parseCurrencyInput(value: string): number {
     return Number.NaN
   }
 
+  if (/^\d+$/.test(normalized)) {
+    // Sem separador, entradas longas são lidas como centavos:
+    // 30780 => R$ 307,80. Entradas curtas continuam em reais: 307 => R$ 307,00.
+    return normalized.length > 3
+      ? Number(normalized)
+      : Number(normalized) * 100
+  }
+
   const parsed = Number.parseFloat(normalized)
 
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : Number.NaN
