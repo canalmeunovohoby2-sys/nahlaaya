@@ -96,6 +96,12 @@ function errorDetail(data: unknown, raw: string): string {
       }
 
       appendErrorFields(parts, errorValue.fields)
+
+      try {
+        parts.push(`error: ${JSON.stringify(error)}`)
+      } catch {
+        // Ignora falha de serialização do erro da API.
+      }
     }
 
     if (typeof value.message === 'string') {
@@ -116,11 +122,11 @@ function errorDetail(data: unknown, raw: string): string {
     }
 
     if (parts.length > 0) {
-      return [...new Set(parts)].join(' | ').slice(0, 1000)
+      return [...new Set(parts)].join(' | ').slice(0, 4000)
     }
   }
 
-  return raw.replace(/\s+/g, ' ').trim().slice(0, 1000) || 'sem detalhes'
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 4000) || 'sem detalhes'
 }
 
 function appendErrorFields(parts: string[], fields: unknown): void {
@@ -135,9 +141,9 @@ function appendErrorFields(parts: string[], fields: unknown): void {
       }
 
       const item = entry as Record<string, unknown>
-      const field = [item.field, item.campo, item.name, item.code]
+      const field = [item.field, item.campo, item.name, item.element]
         .find((value): value is string => typeof value === 'string')
-      const message = [item.message, item.description, item.error]
+      const message = [item.message, item.msg, item.description, item.error]
         .find((value): value is string => typeof value === 'string')
 
       if (field || message) {
@@ -292,7 +298,7 @@ function normalizePhone(value: string): {
     phone = phone.slice(2)
   }
 
-  if (phone.length === 11) {
+  if (phone.length === 11 && phone[2] === '9') {
     return { celular: phone }
   }
 
@@ -301,6 +307,62 @@ function normalizePhone(value: string): {
   }
 
   return {}
+}
+
+async function resolveAddressForBling(
+  address: BlingOrderAddress,
+): Promise<BlingOrderAddress> {
+  const cep = digits(address.cep)
+
+  if (cep.length !== 8) {
+    return address
+  }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 5_000)
+
+  try {
+    const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      return address
+    }
+
+    const data = (await response.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null
+
+    if (!data || data.erro) {
+      return address
+    }
+
+    return {
+      ...address,
+      street:
+        typeof data.logradouro === 'string' && data.logradouro.trim()
+          ? data.logradouro.trim()
+          : address.street,
+      neighborhood:
+        typeof data.bairro === 'string' && data.bairro.trim()
+          ? data.bairro.trim()
+          : address.neighborhood,
+      city:
+        typeof data.localidade === 'string' && data.localidade.trim()
+          ? data.localidade.trim()
+          : address.city,
+      state:
+        typeof data.uf === 'string' && data.uf.trim()
+          ? data.uf.trim().toUpperCase()
+          : address.state,
+    }
+  } catch {
+    return address
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 function contactPayload(
@@ -313,6 +375,11 @@ function contactPayload(
   const phone = normalizePhone(customer.phone)
   const clean = (value: string, fallback: string, max: number): string =>
     (value.trim().replace(/\s+/g, ' ') || fallback).slice(0, max)
+  const ascii = (value: string): string =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9 .,/-]/g, '')
   const cepDigits = digits(address.cep)
   const payload: Record<string, unknown> = {
     nome: clean(customer.full_name, 'Cliente', 100),
@@ -325,12 +392,20 @@ function contactPayload(
         numero: clean(address.number, 'S/N', 10),
         complemento: address.complement.trim().replace(/\s+/g, ' ').slice(0, 60),
         bairro: clean(address.neighborhood, 'Centro', 60),
-        municipio: clean(address.city, 'Não informado', 60),
+        municipio: ascii(clean(address.city, 'Não informado', 60)),
         uf: address.state.trim().toUpperCase().slice(0, 2),
         cep: cepDigits.length === 8 ? cepDigits : '00000000',
       },
     },
     ...phone,
+  }
+
+  const geral = (
+    payload.endereco as { geral: Record<string, unknown> }
+  ).geral
+
+  if (!geral.complemento) {
+    delete geral.complemento
   }
 
   if (type === 'F') {
@@ -644,11 +719,18 @@ export async function syncOrderToBling(
       )
     }
 
+    const resolvedAddress = await resolveAddressForBling(address)
     let contactId = await findContactId(accessToken, document)
 
     if (contactId) {
       try {
-        await updateContact(accessToken, contactId, customer, address, document)
+        await updateContact(
+          accessToken,
+          contactId,
+          customer,
+          resolvedAddress,
+          document,
+        )
       } catch (updateError) {
         console.warn('[bling-sync-order] atualização do contato ignorada', {
           contactId,
@@ -663,7 +745,7 @@ export async function syncOrderToBling(
         contactId = await createContact(
           accessToken,
           customer,
-          address,
+          resolvedAddress,
           document,
         )
       } catch (createError) {
