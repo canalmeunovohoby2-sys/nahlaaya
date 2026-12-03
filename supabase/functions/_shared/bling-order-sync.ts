@@ -93,11 +93,15 @@ function errorDetail(data: unknown, raw: string): string {
           parts.push(String(errorValue[key]))
         }
       }
+
+      appendErrorFields(parts, errorValue.fields)
     }
 
     if (typeof value.message === 'string') {
       parts.push(value.message)
     }
+
+    appendErrorFields(parts, value.fields)
 
     if (Array.isArray(value.cause)) {
       for (const cause of value.cause) {
@@ -111,11 +115,47 @@ function errorDetail(data: unknown, raw: string): string {
     }
 
     if (parts.length > 0) {
-      return [...new Set(parts)].join(' | ').slice(0, 500)
+      return [...new Set(parts)].join(' | ').slice(0, 1000)
     }
   }
 
-  return raw.replace(/\s+/g, ' ').trim().slice(0, 500) || 'sem detalhes'
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 1000) || 'sem detalhes'
+}
+
+function appendErrorFields(parts: string[], fields: unknown): void {
+  if (!fields) {
+    return
+  }
+
+  if (Array.isArray(fields)) {
+    for (const entry of fields) {
+      if (!entry || typeof entry !== 'object') {
+        continue
+      }
+
+      const item = entry as Record<string, unknown>
+      const field = [item.field, item.campo, item.name, item.code]
+        .find((value): value is string => typeof value === 'string')
+      const message = [item.message, item.description, item.error]
+        .find((value): value is string => typeof value === 'string')
+
+      if (field || message) {
+        parts.push([field, message].filter(Boolean).join(': '))
+      }
+    }
+
+    return
+  }
+
+  if (typeof fields === 'object') {
+    for (const [field, message] of Object.entries(
+      fields as Record<string, unknown>,
+    )) {
+      if (typeof message === 'string') {
+        parts.push(`${field}: ${message}`)
+      }
+    }
+  }
 }
 
 async function blingRequest(
@@ -241,29 +281,63 @@ async function findProductId(
   return null
 }
 
+function normalizePhone(value: string): {
+  celular?: string
+  telefone?: string
+} {
+  let phone = digits(value)
+
+  if ((phone.length === 12 || phone.length === 13) && phone.startsWith('55')) {
+    phone = phone.slice(2)
+  }
+
+  if (phone.length === 11) {
+    return { celular: phone }
+  }
+
+  if (phone.length === 10) {
+    return { telefone: phone }
+  }
+
+  return {}
+}
+
 function contactPayload(
   customer: BlingOrderCustomer,
   address: BlingOrderAddress,
   document: string,
 ): Record<string, unknown> {
-  return {
-    nome: customer.full_name,
-    tipo: document.length === 14 ? 'J' : 'F',
+  const type = document.length === 14 ? 'J' : 'F'
+  const email = customer.email.trim().toLowerCase()
+  const phone = normalizePhone(customer.phone)
+  const payload: Record<string, unknown> = {
+    nome: customer.full_name.trim() || 'Cliente',
+    tipo: type,
     numeroDocumento: document,
-    email: customer.email,
-    telefone: customer.phone,
+    situacao: 'A',
     endereco: {
       geral: {
-        endereco: address.street,
-        numero: address.number,
-        complemento: address.complement,
-        bairro: address.neighborhood,
-        municipio: address.city,
-        uf: address.state,
-        cep: address.cep,
+        endereco: address.street.trim() || 'Não informado',
+        numero: address.number.trim() || 'S/N',
+        complemento: address.complement.trim(),
+        bairro: address.neighborhood.trim() || 'Centro',
+        municipio: address.city.trim() || 'Não informado',
+        uf: address.state.trim().toUpperCase().slice(0, 2),
+        cep: digits(address.cep),
       },
     },
+    ...phone,
   }
+
+  if (type === 'F') {
+    payload.indicadorIe = 9
+  }
+
+  if (email) {
+    payload.email = email
+  }
+
+  return payload
 }
 
 async function createContact(
