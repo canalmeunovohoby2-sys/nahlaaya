@@ -121,7 +121,7 @@ interface ProductInput extends ProductShippingInput {
   concentration: string
   description: string
   category: 'masculino' | 'feminino'
-  priceCents: number
+  pixPriceCents: number
   stock: number
   active: boolean
   image: ProductImageInput | null
@@ -154,7 +154,7 @@ function readProductInput(body: unknown): ProductInput {
   const lengthCm = readOptionalPositiveInteger(value.lengthCm, 'Comprimento')
   const widthCm = readOptionalPositiveInteger(value.widthCm, 'Largura')
   const heightCm = readOptionalPositiveInteger(value.heightCm, 'Altura')
-  const priceCents = Number(value.priceCents)
+  const pixPriceCents = Number(value.pixPriceCents)
   const stock = Number(value.stock)
   const active = typeof value.active === 'boolean' ? value.active : true
 
@@ -170,7 +170,7 @@ function readProductInput(body: unknown): ProductInput {
     throw new HttpError(400, 'Volume inválido.')
   }
 
-  if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
+  if (!Number.isSafeInteger(pixPriceCents) || pixPriceCents < 100) {
     throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
   }
 
@@ -208,7 +208,7 @@ function readProductInput(body: unknown): ProductInput {
     lengthCm,
     widthCm,
     heightCm,
-    priceCents,
+    pixPriceCents,
     stock,
     active,
     image,
@@ -390,9 +390,11 @@ function productWritePayload(input: ProductInput, imageUrl: string | null) {
     concentration: input.concentration,
     description: input.description,
     category: input.category,
-    pix_price_cents: Math.round(input.priceCents * 0.9),
-    debit_price_cents: Math.round(input.priceCents / 1.1),
-    installment_total_cents: input.priceCents,
+    pix_price_cents: input.pixPriceCents,
+    debit_price_cents: Math.round(
+      Math.round(input.pixPriceCents / 0.9) / 1.1,
+    ),
+    installment_total_cents: Math.round(input.pixPriceCents / 0.9),
     stock: input.stock,
     active: input.active,
     images: imageUrl ? [imageUrl] : [],
@@ -929,6 +931,12 @@ Deno.serve(async (request) => {
         images: imageUrl ? [imageUrl] : [],
       }
 
+      if (input.pixPriceCents === Number(existing.pix_price_cents)) {
+        payload.pix_price_cents = existing.pix_price_cents
+        payload.debit_price_cents = existing.debit_price_cents
+        payload.installment_total_cents = existing.installment_total_cents
+      }
+
       const { data, error } = await client
         .from('products')
         .update(payload)
@@ -1039,16 +1047,18 @@ Deno.serve(async (request) => {
         updates.active = body.active
       }
 
-      if (body.priceCents !== undefined) {
-        const priceCents = Number(body.priceCents)
+      if (body.pixPriceCents !== undefined) {
+        const pixPriceCents = Number(body.pixPriceCents)
 
-        if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
+        if (!Number.isSafeInteger(pixPriceCents) || pixPriceCents < 100) {
           throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
         }
 
-        updates.installment_total_cents = priceCents
-        updates.pix_price_cents = Math.round(priceCents * 0.9)
-        updates.debit_price_cents = Math.round(priceCents / 1.1)
+        const installmentTotalCents = Math.round(pixPriceCents / 0.9)
+
+        updates.pix_price_cents = pixPriceCents
+        updates.installment_total_cents = installmentTotalCents
+        updates.debit_price_cents = Math.round(installmentTotalCents / 1.1)
       }
 
       if (body.category !== undefined) {

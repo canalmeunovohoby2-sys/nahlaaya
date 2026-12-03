@@ -78,7 +78,7 @@ export async function updateSupabaseProduct(
   values: {
     stock: number
     active: boolean
-    priceCents?: number
+    pixPriceCents?: number
     category?: 'masculino' | 'feminino' | null
   },
 ): Promise<AdminProduct> {
@@ -209,7 +209,7 @@ export interface ProductEditorInput {
   concentration: string
   description: string
   category: 'masculino' | 'feminino'
-  priceCents: number
+  pixPriceCents: number
   stock: number
   active: boolean
   image?: ProductImageInput | null

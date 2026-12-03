@@ -5,8 +5,10 @@ import {
   createProduct,
   updateProductDetails,
 } from '../../admin/api'
+import { formatCents } from '../../admin/format'
 import { prepareProductImage } from '../../lib/product-image'
 import type { PreparedProductImage } from '../../lib/product-image'
+import { pricingFromPixCents } from '../../lib/product-pricing'
 import type { AdminProduct } from '../../types/admin'
 
 interface AdminProductEditorProps {
@@ -73,7 +75,7 @@ export function AdminProductEditor({
   )
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(
-    product ? priceInputValue(product.installmentTotalCents) : '',
+    product ? priceInputValue(product.pixPriceCents) : '',
   )
   const [stock, setStock] = useState(String(product?.stock ?? 0))
   const [active, setActive] = useState(product?.active ?? true)
@@ -82,6 +84,11 @@ export function AdminProductEditor({
   const [processingImage, setProcessingImage] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const parsedPixCents = parsePriceCents(price.trim())
+  const pricePreview =
+    Number.isSafeInteger(parsedPixCents) && parsedPixCents >= 100
+      ? pricingFromPixCents(parsedPixCents)
+      : null
 
   async function handleImageChange(file: File | undefined) {
     if (!file) {
@@ -110,7 +117,7 @@ export function AdminProductEditor({
     event.preventDefault()
     const volumeValue = Number(volumeMl)
     const stockValue = Number(stock)
-    const priceCents = parsePriceCents(price.trim())
+    const pixPriceCents = parsePriceCents(price.trim())
     const skuValue = normalizeSku(sku)
 
     if (!name.trim() || !brand.trim() || !concentration.trim()) {
@@ -128,8 +135,8 @@ export function AdminProductEditor({
       return
     }
 
-    if (!Number.isSafeInteger(priceCents) || priceCents < 100) {
-      setError('Informe um preço válido a partir de R$ 1,00.')
+    if (!Number.isSafeInteger(pixPriceCents) || pixPriceCents < 100) {
+      setError('Informe um preço Pix válido a partir de R$ 1,00.')
       return
     }
 
@@ -191,7 +198,7 @@ export function AdminProductEditor({
       concentration: concentration.trim(),
       description: description.trim(),
       category,
-      priceCents,
+      pixPriceCents,
       stock: stockValue,
       active,
       image: image
@@ -222,8 +229,8 @@ export function AdminProductEditor({
           <p className="admin-eyebrow">Catálogo</p>
           <h2>{product ? 'Editar produto' : 'Cadastrar produto'}</h2>
           <p className="admin-card__hint">
-            O Pix, o débito e o parcelamento em 3x são calculados
-            automaticamente a partir do preço informado.
+            O preço Pix é o valor principal. Débito e 3x são calculados
+            automaticamente a partir dele.
           </p>
         </div>
         <button type="button" className="btn btn--outline btn--sm" onClick={onCancel}>
@@ -320,15 +327,35 @@ export function AdminProductEditor({
           </div>
 
           <div className="admin-field">
-            <label htmlFor="product-price">Preço principal</label>
+            <label htmlFor="product-price">
+              Preço Principal (PIX / à vista)
+            </label>
             <input
               id="product-price"
               inputMode="decimal"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              placeholder="350,00"
+              placeholder="307,80"
               required
             />
+            <div className="admin-price-preview">
+              <span>
+                Débito:{' '}
+                <strong>
+                  {pricePreview
+                    ? formatCents(pricePreview.debitCents)
+                    : '—'}
+                </strong>
+              </span>
+              <span>
+                3x:{' '}
+                <strong>
+                  {pricePreview
+                    ? formatCents(pricePreview.installmentCents)
+                    : '—'}
+                </strong>
+              </span>
+            </div>
           </div>
 
           <div className="admin-field">

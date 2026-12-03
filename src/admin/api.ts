@@ -225,7 +225,7 @@ export async function updateProduct(
   values: {
     stock: number
     active: boolean
-    priceCents?: number
+    pixPriceCents?: number
     category?: 'masculino' | 'feminino' | null
   },
   csrfToken: string,
