@@ -58,9 +58,41 @@ Deno.serve(async (request) => {
     const cep =
       typeof payload.cep === 'string' ? payload.cep : ''
     const items = Array.isArray(payload.items) ? payload.items : []
+    const client = getServiceClient()
+    const { data: settings, error: settingsError } = await client
+      .from('shipping_settings')
+      .select('test_free_shipping')
+      .eq('id', true)
+      .maybeSingle()
+
+    if (settingsError) {
+      throw new HttpError(503, 'Não foi possível consultar o frete.')
+    }
+
+    if (settings?.test_free_shipping === true) {
+      return jsonResponse(
+        {
+          status: 'quote',
+          provider: 'test_free_shipping',
+          options: [
+            {
+              id: 'test-free-shipping',
+              label: 'Frete Grátis (Teste)',
+              company: 'Nahla Aya',
+              priceCents: 0,
+              estimatedDays: 0,
+              deliveryMin: 0,
+              deliveryMax: 0,
+            },
+          ],
+        },
+        200,
+        { ...headers, 'Cache-Control': 'no-store' },
+      )
+    }
 
     const quote = await calculateServerShippingQuote(
-      getServiceClient(),
+      client,
       items as { productId: string; quantity: number }[],
       cep,
     )

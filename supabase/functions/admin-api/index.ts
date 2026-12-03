@@ -575,7 +575,7 @@ Deno.serve(async (request) => {
       const { data, error } = await client
         .from('shipping_settings')
         .select(
-          'origin_cep,perfume_weight_grams,box_weight_grams,box_length_cm,box_width_cm,box_height_cm,max_perfumes_per_box',
+          'origin_cep,perfume_weight_grams,box_weight_grams,box_length_cm,box_width_cm,box_height_cm,max_perfumes_per_box,test_free_shipping',
         )
         .eq('id', true)
         .maybeSingle()
@@ -591,6 +591,7 @@ Deno.serve(async (request) => {
           boxWidthCm: data?.box_width_cm ?? null,
           boxHeightCm: data?.box_height_cm ?? null,
           maxPerfumesPerBox: data?.max_perfumes_per_box ?? null,
+          testFreeShipping: data?.test_free_shipping ?? false,
         },
         200,
         headers,
@@ -641,6 +642,16 @@ Deno.serve(async (request) => {
         updates.origin_cep = existing?.origin_cep ?? null
       }
 
+      if (has('testFreeShipping')) {
+        if (typeof input.testFreeShipping !== 'boolean') {
+          throw new HttpError(400, 'Configuração de frete grátis inválida.')
+        }
+
+        updates.test_free_shipping = input.testFreeShipping
+      } else {
+        updates.test_free_shipping = existing?.test_free_shipping ?? false
+      }
+
       const fields: [string, string, string][] = [
         ['perfumeWeightGrams', 'perfume_weight_grams', 'Peso do perfume'],
         ['boxWeightGrams', 'box_weight_grams', 'Peso da caixa'],
@@ -663,7 +674,7 @@ Deno.serve(async (request) => {
         .from('shipping_settings')
         .upsert(updates, { onConflict: 'id' })
         .select(
-          'origin_cep,perfume_weight_grams,box_weight_grams,box_length_cm,box_width_cm,box_height_cm,max_perfumes_per_box',
+          'origin_cep,perfume_weight_grams,box_weight_grams,box_length_cm,box_width_cm,box_height_cm,max_perfumes_per_box,test_free_shipping',
         )
         .single()
 
@@ -678,6 +689,7 @@ Deno.serve(async (request) => {
           boxWidthCm: data?.box_width_cm ?? null,
           boxHeightCm: data?.box_height_cm ?? null,
           maxPerfumesPerBox: data?.max_perfumes_per_box ?? null,
+          testFreeShipping: data?.test_free_shipping ?? false,
         },
         200,
         headers,

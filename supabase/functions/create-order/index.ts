@@ -35,15 +35,73 @@ Deno.serve(async (request) => {
       throw new HttpError(422, 'Selecione uma modalidade de envio válida.')
     }
 
-    const quote = await calculateServerShippingQuote(
-      client,
-      payload.items,
-      payload.address.cep,
-    )
-    const selectedShipping = selectQuoteOption(
-      quote.options,
-      payload.shippingServiceId,
-    )
+    const { data: settings, error: settingsError } = await client
+      .from('shipping_settings')
+      .select('origin_cep,test_free_shipping')
+      .eq('id', true)
+      .maybeSingle()
+
+    if (settingsError) {
+      throw new HttpError(503, 'Não foi possível consultar o frete.')
+    }
+
+    let shippingPayload: Record<string, unknown>
+    const isTestFreeShipping =
+      payload.shippingServiceId === 'test-free-shipping'
+
+    if (isTestFreeShipping) {
+      if (settings?.test_free_shipping !== true) {
+        throw new HttpError(
+          409,
+          'O Frete Grátis (Teste) não está ativado no painel.',
+        )
+      }
+
+      const destinationCep = payload.address.cep.replace(/\D/g, '')
+      const originCep =
+        typeof settings.origin_cep === 'string'
+          ? settings.origin_cep
+          : destinationCep
+
+      shippingPayload = {
+        provider: 'melhor_envio',
+        serviceId: 'test-free-shipping',
+        serviceName: 'Frete Grátis (Teste)',
+        originCep,
+        destinationCep,
+        priceCents: 0,
+        estimatedDays: 0,
+        snapshot: {
+          provider: 'melhor_envio',
+          originCep,
+          destinationCep,
+          generatedAt: new Date().toISOString(),
+          options: [],
+          packages: [],
+        },
+        volumes: [
+          {
+            width: 1,
+            height: 1,
+            length: 1,
+            weight: 0.1,
+            insurance: 0,
+          },
+        ],
+      }
+    } else {
+      const quote = await calculateServerShippingQuote(
+        client,
+        payload.items,
+        payload.address.cep,
+      )
+      const selectedShipping = selectQuoteOption(
+        quote.options,
+        payload.shippingServiceId,
+      )
+
+      shippingPayload = buildOrderShippingPayload(quote, selectedShipping)
+    }
 
     const { error: releaseError } = await client.rpc(
       'release_expired_order_reservations',
@@ -59,7 +117,7 @@ Deno.serve(async (request) => {
     const { data, error } = await client.rpc('create_order', {
       p_payload: {
         ...payload,
-        shipping: buildOrderShippingPayload(quote, selectedShipping),
+        shipping: shippingPayload,
       },
     })
 

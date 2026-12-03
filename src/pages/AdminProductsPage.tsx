@@ -10,6 +10,10 @@ import { AdminProductEditor } from '../components/admin/AdminProductEditor'
 import { ProductImage } from '../components/ui/ProductImage'
 import { formatCents } from '../admin/format'
 import { usePageTitle } from '../hooks/usePageTitle'
+import {
+  getShippingSettings,
+  updateShippingSettings,
+} from '../services/supabase/admin'
 import { backendMode } from '../services/supabase/client'
 import type { AdminProduct } from '../types/admin'
 
@@ -369,6 +373,11 @@ export function AdminProductsPage() {
   const [filter, setFilter] = useState<ProductFilter>('all')
   const [toast, setToast] = useState<ToastState | null>(null)
   const [editor, setEditor] = useState<AdminProduct | 'new' | null>(null)
+  const [testFreeShipping, setTestFreeShipping] = useState(false)
+  const [loadingFreeShipping, setLoadingFreeShipping] = useState(
+    backendMode === 'supabase',
+  )
+  const [savingFreeShipping, setSavingFreeShipping] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -399,6 +408,38 @@ export function AdminProductsPage() {
   }, [])
 
   useEffect(() => {
+    if (backendMode !== 'supabase') {
+      return
+    }
+
+    let active = true
+
+    async function loadFreeShipping() {
+      try {
+        const settings = await getShippingSettings()
+
+        if (active) {
+          setTestFreeShipping(settings.testFreeShipping)
+        }
+      } catch {
+        if (active) {
+          showToast('Não foi possível consultar o modo de frete grátis.', 'error')
+        }
+      } finally {
+        if (active) {
+          setLoadingFreeShipping(false)
+        }
+      }
+    }
+
+    void loadFreeShipping()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
     if (!toast) {
       return
     }
@@ -409,6 +450,33 @@ export function AdminProductsPage() {
 
   function showToast(message: string, tone: ToastTone) {
     setToast({ message, tone })
+  }
+
+  async function handleFreeShippingToggle() {
+    const next = !testFreeShipping
+    setSavingFreeShipping(true)
+
+    try {
+      const settings = await updateShippingSettings({
+        testFreeShipping: next,
+      })
+      setTestFreeShipping(settings.testFreeShipping)
+      showToast(
+        settings.testFreeShipping
+          ? 'Frete Grátis (Teste) ativado.'
+          : 'Frete Grátis (Teste) desativado.',
+        'success',
+      )
+    } catch (toggleError) {
+      showToast(
+        toggleError instanceof AdminApiError
+          ? toggleError.message
+          : 'Não foi possível alterar o modo de frete grátis.',
+        'error',
+      )
+    } finally {
+      setSavingFreeShipping(false)
+    }
   }
 
   function replaceProduct(updated: AdminProduct) {
@@ -531,6 +599,35 @@ export function AdminProductsPage() {
           </button>
         ) : null}
       </div>
+
+      {backendMode === 'supabase' ? (
+        <section
+          className={`admin-test-free-shipping${
+            testFreeShipping ? ' is-active' : ''
+          }`}
+        >
+          <div>
+            <p className="admin-eyebrow">Modo temporário de teste</p>
+            <strong>Frete Grátis (Teste)</strong>
+            <span>
+              Exibe uma opção de frete a R$ 0,00 no checkout. Desative após os
+              testes.
+            </span>
+          </div>
+          <button
+            type="button"
+            className={`admin-switch${
+              testFreeShipping ? ' is-active' : ''
+            }`}
+            onClick={() => void handleFreeShippingToggle()}
+            disabled={loadingFreeShipping || savingFreeShipping}
+            aria-pressed={testFreeShipping}
+            aria-label="Alternar Frete Grátis de teste"
+          >
+            <span />
+          </button>
+        </section>
+      ) : null}
 
       {editor ? (
         <AdminProductEditor

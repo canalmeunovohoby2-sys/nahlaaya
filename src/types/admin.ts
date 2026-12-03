@@ -225,4 +225,5 @@ export interface ShippingSettings {
   boxWidthCm: number | null
   boxHeightCm: number | null
   maxPerfumesPerBox: number | null
+  testFreeShipping: boolean
 }
