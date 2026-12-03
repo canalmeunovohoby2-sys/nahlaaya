@@ -12,6 +12,7 @@ import { Breadcrumb } from '../components/ui/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ProductImage } from '../components/ui/ProductImage'
 import { QuantityStepper } from '../components/ui/QuantityStepper'
+import { useCatalog } from '../context/CatalogContext'
 import { useCart } from '../hooks/useCart'
 import { usePageTitle } from '../hooks/usePageTitle'
 import {
@@ -32,6 +33,7 @@ export function ProductPage() {
 
 function ProductPageContent({ slug }: { slug: string }) {
   const navigate = useNavigate()
+  useCatalog()
   const product = getProductBySlug(slug)
   const { addItem } = useCart()
 

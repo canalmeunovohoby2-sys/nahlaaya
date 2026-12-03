@@ -24,6 +24,7 @@
     "test:shipping-package": "tsx --test tests/shipping-package.test.ts",
     "test:shipping-quote": "tsx --test tests/shipping-quote.test.ts",
     "test:shipping-defaults": "tsx --test tests/shipping-defaults.test.ts",
+    "test:stock": "tsx --test tests/stock-availability.test.ts",
     "test:mercadopago": "tsx --test tests/mercadopago.test.ts",
     "test:whatsapp": "tsx --test tests/whatsapp.test.ts",
     "test:admin-whatsapp": "tsx --test tests/admin-whatsapp.test.ts"

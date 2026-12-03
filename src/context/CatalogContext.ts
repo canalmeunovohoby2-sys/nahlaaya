@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 
 export interface CatalogContextValue {
   refresh: () => Promise<void>
+  version: number
 }
 
 export const CatalogContext = createContext<CatalogContextValue | null>(null)

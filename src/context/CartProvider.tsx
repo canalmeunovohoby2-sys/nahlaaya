@@ -12,8 +12,10 @@ import {
 } from '../lib/cart'
 import type { CartLine } from '../lib/cart'
 import { getProductById } from '../lib/catalog'
+import { useCatalog } from './CatalogContext'
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { version: catalogVersion } = useCatalog()
   const [lines, setLines] = useState<CartLine[]>(readStoredCart)
 
   useEffect(() => {
@@ -59,7 +61,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines([])
   }, [])
 
-  const totals = useMemo(() => calculateCartTotals(lines), [lines])
+  const productLookup = useMemo(() => {
+    void catalogVersion
+    return getProductById
+  }, [catalogVersion])
+
+  const totals = useMemo(
+    () => calculateCartTotals(lines, productLookup),
+    [lines, productLookup],
+  )
 
   const value = useMemo(
     () => ({

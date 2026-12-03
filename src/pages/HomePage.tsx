@@ -2,6 +2,7 @@ import { BenefitsBar } from '../components/home/BenefitsBar'
 import { CategoryShowcase } from '../components/home/CategoryShowcase'
 import { PromoCarousel } from '../components/home/PromoCarousel'
 import { ProductShelf } from '../components/catalog/ProductShelf'
+import { useCatalog } from '../context/CatalogContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import {
   getBestSellerProducts,
@@ -11,6 +12,7 @@ import {
 
 export function HomePage() {
   usePageTitle()
+  useCatalog()
 
   const launches = getNewProducts()
   const offers = getOfferProducts()

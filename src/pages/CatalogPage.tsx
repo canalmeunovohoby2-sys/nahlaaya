@@ -6,6 +6,7 @@ import { SearchIcon } from '../components/icons/Icons'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
 import type { Crumb } from '../components/ui/PageHeader'
+import { useCatalog } from '../context/CatalogContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import {
   filterProducts,
@@ -39,6 +40,7 @@ export function CatalogPage({
   emptyDescription,
 }: CatalogPageProps) {
   usePageTitle(title)
+  useCatalog()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const query = searchParams.get('busca') ?? ''
