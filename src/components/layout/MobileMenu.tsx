@@ -4,7 +4,12 @@ import { NavLink } from 'react-router-dom'
 import { navigation } from '../../data/categories'
 import { siteConfig } from '../../config/site'
 import { useCart } from '../../hooks/useCart'
-import { ArrowUpRightIcon, BagIcon, CloseIcon } from '../icons/Icons'
+import {
+  ArrowUpRightIcon,
+  BagIcon,
+  CloseIcon,
+  SearchIcon,
+} from '../icons/Icons'
 import { Logo } from '../ui/Logo'
 
 interface MobileMenuProps {
@@ -119,6 +124,14 @@ export function MobileMenu({ open, onClose, returnFocusRef }: MobileMenuProps) {
               <BagIcon width={19} height={19} />
               Sacola
               {totalItems > 0 ? <span>{totalItems}</span> : null}
+            </NavLink>
+            <NavLink
+              to="/acompanhar-pedido"
+              className="mobile-menu__shortcut"
+              onClick={onClose}
+            >
+              <SearchIcon width={19} height={19} />
+              Acompanhar Pedido
             </NavLink>
           </div>
           <p className="mobile-menu__signature">

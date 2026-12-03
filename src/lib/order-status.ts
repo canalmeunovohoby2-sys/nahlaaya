@@ -1,6 +1,6 @@
 const ORDER_ACCESS_STORAGE_KEY = 'nahla-aya.order-access.v1'
 
-interface StoredOrderAccess {
+export interface StoredOrderAccess {
   orderNumber: string
   orderId?: number
   token: string
@@ -114,4 +114,16 @@ export function readOrderAccess(orderNumber: string): string | null {
   }
 
   return null
+}
+
+export function readSavedOrderAccesses(): StoredOrderAccess[] {
+  const entries = new Map<string, StoredOrderAccess>()
+
+  for (const storage of [getStorage('session'), getStorage('local')]) {
+    for (const entry of readAll(storage)) {
+      entries.set(entry.orderNumber, entry)
+    }
+  }
+
+  return [...entries.values()].slice(-10).reverse()
 }

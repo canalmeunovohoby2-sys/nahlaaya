@@ -59,6 +59,9 @@ verify_jwt = false
 [functions.mercadopago-payment-status]
 verify_jwt = false
 
+[functions.order-status-lookup]
+verify_jwt = false
+
 [functions.mercadopago-public-key]
 verify_jwt = false
 

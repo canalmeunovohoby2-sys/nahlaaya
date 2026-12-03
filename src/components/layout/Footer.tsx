@@ -63,6 +63,9 @@ export function Footer() {
                 <Link to="/carrinho">Sacola</Link>
               </li>
               <li>
+                <Link to="/acompanhar-pedido">Acompanhar Pedido</Link>
+              </li>
+              <li>
                 <Link to="/perfumes">Catálogo completo</Link>
               </li>
             </ul>

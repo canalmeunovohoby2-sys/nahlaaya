@@ -24,6 +24,7 @@ import { OrderStatusPage } from './pages/OrderStatusPage'
 import { PerfumesPage } from './pages/PerfumesPage'
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 import { ProductPage } from './pages/ProductPage'
+import { TrackOrderPage } from './pages/TrackOrderPage'
 import { ShippingPage } from './pages/ShippingPage'
 import { TermsPage } from './pages/TermsPage'
 
@@ -60,6 +61,7 @@ function App() {
               <Route path="produto/:slug" element={<ProductPage />} />
               <Route path="carrinho" element={<CartPage />} />
               <Route path="checkout" element={<CheckoutPage />} />
+              <Route path="acompanhar-pedido" element={<TrackOrderPage />} />
               <Route
                 path="pedido/sucesso"
                 element={<OrderStatusPage kind="success" />}

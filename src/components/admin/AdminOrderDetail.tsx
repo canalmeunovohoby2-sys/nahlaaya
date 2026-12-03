@@ -13,6 +13,7 @@ import {
   formatDocument,
   isValidDocument,
 } from '../../lib/checkout-validation'
+import { normalizeBrazilianWhatsAppNumber } from '../../admin/whatsapp'
 import {
   deliveryStatusLabels,
   formatCents,
@@ -127,6 +128,16 @@ export function AdminOrderDetailPanel({
     (total, item) => total + item.weightKg,
     0,
   )
+  const trackingWhatsAppNumber = normalizeBrazilianWhatsAppNumber(
+    order.customer_phone,
+  )
+  const trackingPageUrl = `${window.location.origin}/acompanhar-pedido?pedido=${encodeURIComponent(order.order_number)}`
+  const trackingWhatsAppUrl =
+    order.tracking_code && trackingWhatsAppNumber
+      ? `https://wa.me/${trackingWhatsAppNumber}?text=${encodeURIComponent(
+          `Olá, ${order.customer_name}! Seu pedido ${order.order_number} foi enviado. O código de rastreio é ${order.tracking_code}. Acompanhe pelo link: ${trackingPageUrl}`,
+        )}`
+      : null
 
   async function handlePaymentUpdate() {
     if (!csrfToken) {
@@ -461,6 +472,20 @@ export function AdminOrderDetailPanel({
             <p className="admin-tracking__hint">
               Informe o código após gerar a etiqueta no Melhor Envio.
             </p>
+            <a
+              className="admin-tracking__whatsapp"
+              href={trackingWhatsAppUrl ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+              aria-disabled={!trackingWhatsAppUrl}
+              onClick={(event) => {
+                if (!trackingWhatsAppUrl) {
+                  event.preventDefault()
+                }
+              }}
+            >
+              Enviar rastreio no WhatsApp
+            </a>
           </div>
         </div>
         <div className="admin-detail-block">

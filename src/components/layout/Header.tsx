@@ -98,6 +98,19 @@ export function Header() {
 
           <div className="header-actions">
             <NavLink
+              to="/acompanhar-pedido"
+              className={({ isActive }) =>
+                `header-action header-action--track${isActive ? ' is-active' : ''}`
+              }
+              aria-label="Acompanhar Pedido"
+            >
+              <span className="header-action__icon">
+                <SearchIcon width={20} height={20} />
+              </span>
+              <span className="header-action__label">Acompanhar Pedido</span>
+            </NavLink>
+
+            <NavLink
               to="/carrinho"
               className={({ isActive }) =>
                 `header-action header-action--cart cart-link${isActive ? ' is-active' : ''}`
