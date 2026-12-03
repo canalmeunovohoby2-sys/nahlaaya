@@ -204,6 +204,13 @@ Deno.serve(async (request) => {
       order.shipping_total_cents ??
       Math.max(0, order.total_cents - order.selected_total_cents)
 
+    if (shippingCents <= 0) {
+      throw new HttpError(
+        409,
+        'Frete inválido para pagamento. Recalcule o frete e tente novamente.',
+      )
+    }
+
     if (itemsTotalCents + shippingCents !== order.total_cents) {
       throw new HttpError(
         409,

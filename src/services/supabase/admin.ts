@@ -290,7 +290,6 @@ export async function getShippingSettings(): Promise<ShippingSettings> {
 
 export interface ShippingSettingsInput {
   originCep?: string | null
-  testFreeShipping?: boolean
   perfumeWeightGrams?: number | null
   boxWeightGrams?: number | null
   boxLengthCm?: number | null
