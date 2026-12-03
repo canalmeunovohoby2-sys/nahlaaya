@@ -13,6 +13,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import {
   formatCurrencyInputFromCents,
   formatCurrencyInputOnBlur,
+  MAX_PRODUCT_PRICE_CENTS,
   parseCurrencyInput,
   sanitizeCurrencyInput,
 } from '../lib/currency-input'
@@ -67,7 +68,9 @@ function AdminProductRow({
 
   const priceCents = parseCurrencyInput(priceInput)
   const priceValid =
-    Number.isSafeInteger(priceCents) && priceCents >= 100
+    Number.isSafeInteger(priceCents) &&
+    priceCents >= 100 &&
+    priceCents <= MAX_PRODUCT_PRICE_CENTS
   const parsedStock = Number(stock)
   const stockValid =
     Number.isSafeInteger(parsedStock) && parsedStock >= 0
@@ -103,7 +106,12 @@ function AdminProductRow({
     }
 
     if (!priceValid) {
-      onToast('Informe um preço Pix válido a partir de R$ 1,00.', 'error')
+      onToast(
+        priceCents > MAX_PRODUCT_PRICE_CENTS
+          ? 'Preço acima de R$ 10.000,00. Confirme o valor antes de salvar.'
+          : 'Informe um preço Pix válido a partir de R$ 1,00.',
+        'error',
+      )
       return
     }
 

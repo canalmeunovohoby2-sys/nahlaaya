@@ -174,6 +174,10 @@ function readProductInput(body: unknown): ProductInput {
     throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
   }
 
+  if (pixPriceCents > 1_000_000) {
+    throw new HttpError(400, 'O preço máximo permitido é R$ 10.000,00.')
+  }
+
   if (!Number.isSafeInteger(stock) || stock < 0) {
     throw new HttpError(400, 'Estoque inválido.')
   }
@@ -1052,6 +1056,10 @@ Deno.serve(async (request) => {
 
         if (!Number.isSafeInteger(pixPriceCents) || pixPriceCents < 100) {
           throw new HttpError(400, 'O preço mínimo é R$ 1,00.')
+        }
+
+        if (pixPriceCents > 1_000_000) {
+          throw new HttpError(400, 'O preço máximo permitido é R$ 10.000,00.')
         }
 
         const installmentTotalCents = Math.round(pixPriceCents / 0.9)

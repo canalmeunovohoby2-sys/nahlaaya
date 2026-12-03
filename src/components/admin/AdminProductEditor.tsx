@@ -9,6 +9,7 @@ import { formatCents } from '../../admin/format'
 import {
   formatCurrencyInputFromCents,
   formatCurrencyInputOnBlur,
+  MAX_PRODUCT_PRICE_CENTS,
   parseCurrencyInput,
   sanitizeCurrencyInput,
 } from '../../lib/currency-input'
@@ -80,7 +81,9 @@ export function AdminProductEditor({
   const [error, setError] = useState<string | null>(null)
   const parsedPixCents = parseCurrencyInput(price.trim())
   const pricePreview =
-    Number.isSafeInteger(parsedPixCents) && parsedPixCents >= 100
+    Number.isSafeInteger(parsedPixCents) &&
+    parsedPixCents >= 100 &&
+    parsedPixCents <= MAX_PRODUCT_PRICE_CENTS
       ? pricingFromPixCents(parsedPixCents)
       : null
 
@@ -131,6 +134,11 @@ export function AdminProductEditor({
 
     if (!Number.isSafeInteger(pixPriceCents) || pixPriceCents < 100) {
       setError('Informe um preço Pix válido a partir de R$ 1,00.')
+      return
+    }
+
+    if (pixPriceCents > MAX_PRODUCT_PRICE_CENTS) {
+      setError('Preço acima de R$ 10.000,00. Confirme o valor antes de salvar.')
       return
     }
 
