@@ -6,6 +6,11 @@ import {
 } from '../lib/visit-session'
 import type { VisitSessionStorage } from '../lib/visit-session'
 
+interface VisitHumanSignal {
+  humanVerified: true
+  interaction: 'pointer' | 'mousemove' | 'scroll' | 'keydown' | 'touch'
+}
+
 let registrationPromise: Promise<void> | null = null
 
 function browserSessionStorage(): VisitSessionStorage | null {
@@ -20,8 +25,12 @@ function browserSessionStorage(): VisitSessionStorage | null {
   }
 }
 
-async function registerVisit(): Promise<void> {
+async function registerVisit(signal: VisitHumanSignal): Promise<void> {
   if (backendMode !== 'supabase' || !supabase) {
+    return
+  }
+
+  if (window.location.pathname.startsWith('/admin')) {
     return
   }
 
@@ -38,8 +47,18 @@ async function registerVisit(): Promise<void> {
   }
 
   try {
+    const { data: authData } = await supabase.auth.getSession()
+
+    if (authData.session) {
+      return
+    }
+
     const { error } = await supabase.functions.invoke('register-visit', {
-      body: { sessionId },
+      body: {
+        sessionId,
+        humanVerified: signal.humanVerified,
+        interaction: signal.interaction,
+      },
     })
 
     if (!error) {
@@ -51,9 +70,11 @@ async function registerVisit(): Promise<void> {
   }
 }
 
-export function registerVisitIfNeeded(): Promise<void> {
+export function registerVisitIfNeeded(
+  signal: VisitHumanSignal,
+): Promise<void> {
   if (!registrationPromise) {
-    registrationPromise = registerVisit()
+    registrationPromise = registerVisit(signal)
   }
 
   return registrationPromise

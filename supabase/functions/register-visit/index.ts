@@ -1,3 +1,4 @@
+import { assertAllowedOrigin } from '../_shared/app-origin.ts'
 import {
   corsHeaders,
   handleOptions,
@@ -6,18 +7,13 @@ import {
 } from '../_shared/http.ts'
 import { enforceVisitRateLimit } from '../_shared/rate-limit.ts'
 import { getServiceClient } from '../_shared/supabase.ts'
+import {
+  isBotUserAgent,
+  isHumanInteraction,
+} from '../_shared/visit-bot.ts'
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function assertAllowedOrigin(request: Request): void {
-  const allowedOrigin = Deno.env.get('APP_ORIGIN')
-  const requestOrigin = request.headers.get('Origin')
-
-  if (allowedOrigin && requestOrigin && requestOrigin !== allowedOrigin) {
-    throw new HttpError(403, 'Origem não permitida.')
-  }
-}
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
@@ -32,6 +28,18 @@ Deno.serve(async (request) => {
 
   try {
     assertAllowedOrigin(request)
+
+    const userAgent = request.headers.get('user-agent')
+    const acceptLanguage = request.headers.get('accept-language')?.trim()
+
+    if (isBotUserAgent(userAgent) || !acceptLanguage) {
+      return jsonResponse(
+        { recorded: false, ignored: true },
+        200,
+        { ...headers, 'Cache-Control': 'no-store' },
+      )
+    }
+
     await enforceVisitRateLimit(request)
 
     if (!request.headers.get('Content-Type')?.includes('application/json')) {
@@ -62,6 +70,13 @@ Deno.serve(async (request) => {
 
     if (!uuidPattern.test(sessionId)) {
       throw new HttpError(400, 'Sessão inválida.')
+    }
+
+    if (
+      payload.humanVerified !== true ||
+      !isHumanInteraction(payload.interaction)
+    ) {
+      throw new HttpError(400, 'Interação humana não confirmada.')
     }
 
     const client = getServiceClient()

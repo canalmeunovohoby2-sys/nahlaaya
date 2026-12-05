@@ -9,6 +9,11 @@ import {
   VISIT_SESSION_STORAGE_KEY,
 } from '../src/lib/visit-session.ts'
 import { enforceVisitRateLimit } from '../supabase/functions/_shared/rate-limit.ts'
+import {
+  isBotUserAgent,
+  isHumanInteraction,
+} from '../supabase/functions/_shared/visit-bot.ts'
+import { isHumanVisitEnvironment } from '../src/lib/visit-human.ts'
 import type { VisitSessionStorage } from '../src/lib/visit-session.ts'
 
 const uuidPattern =
@@ -83,6 +88,60 @@ test('descarta identificador inválido e libera o marcador de registro', () => {
 test('não registra sem um armazenamento de sessão disponível', () => {
   assert.equal(getOrCreateVisitSession(null), null)
   assert.equal(hasVisitBeenRecorded(null), false)
+})
+
+test('bloqueia User-Agents de bots, previews e automação', () => {
+  const blocked = [
+    'WhatsApp/2.23',
+    'Mozilla/5.0 (compatible; Googlebot/2.1)',
+    'facebookexternalhit/1.1',
+    'Mozilla/5.0 HeadlessChrome/120.0',
+    'Mozilla/5.0 (compatible; Bingbot/2.0)',
+    'python-requests/2.31',
+  ]
+
+  for (const userAgent of blocked) {
+    assert.equal(isBotUserAgent(userAgent), true, userAgent)
+  }
+
+  assert.equal(
+    isBotUserAgent(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
+    ),
+    false,
+  )
+})
+
+test('exige ambiente humano visível e com idioma', () => {
+  const human = {
+    webdriver: false,
+    languages: ['pt-BR'],
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
+    visibilityState: 'visible',
+  }
+
+  assert.equal(isHumanVisitEnvironment(human), true)
+  assert.equal(isHumanVisitEnvironment({ ...human, webdriver: true }), false)
+  assert.equal(isHumanVisitEnvironment({ ...human, languages: [] }), false)
+  assert.equal(
+    isHumanVisitEnvironment({ ...human, visibilityState: 'hidden' }),
+    false,
+  )
+  assert.equal(
+    isHumanVisitEnvironment({ ...human, userAgent: 'Googlebot/2.1' }),
+    false,
+  )
+})
+
+test('aceita somente sinais de interação conhecidos', () => {
+  assert.equal(isHumanInteraction('pointer'), true)
+  assert.equal(isHumanInteraction('scroll'), true)
+  assert.equal(isHumanInteraction('touch'), true)
+  assert.equal(isHumanInteraction('mousemove'), true)
+  assert.equal(isHumanInteraction('keydown'), true)
+  assert.equal(isHumanInteraction('automation'), false)
+  assert.equal(isHumanInteraction(undefined), false)
 })
 
 test('limita requisições repetidas para o mesmo endereço de rede', async () => {
