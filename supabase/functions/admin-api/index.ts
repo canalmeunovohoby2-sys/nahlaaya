@@ -100,6 +100,7 @@ function mapProduct(product: Record<string, unknown>) {
     stock: product.stock,
     active: product.active,
     category: product.category,
+    categories: Array.isArray(product.categories) ? product.categories : [],
     images: product.images ?? [],
     updatedAt: product.updated_at,
   }
@@ -113,6 +114,15 @@ interface ProductImageInput {
   contentType: string
 }
 
+const PRODUCT_CATEGORIES = [
+  'masculino',
+  'feminino',
+  'compartilhavel',
+  'ofertas',
+] as const
+
+type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
+
 interface ProductInput extends ProductShippingInput {
   name: string
   sku: string | null
@@ -120,11 +130,37 @@ interface ProductInput extends ProductShippingInput {
   volumeMl: number
   concentration: string
   description: string
-  category: 'masculino' | 'feminino'
+  categories: ProductCategory[]
   pixPriceCents: number
   stock: number
   active: boolean
   image: ProductImageInput | null
+}
+
+function readProductCategories(value: unknown): ProductCategory[] {
+  if (value === undefined || value === null) {
+    return []
+  }
+
+  if (!Array.isArray(value)) {
+    throw new HttpError(400, 'Categorias inválidas.')
+  }
+
+  const categories = value.map((item) => {
+    if (typeof item !== 'string') {
+      throw new HttpError(400, 'Categorias inválidas.')
+    }
+
+    const normalized = item.trim() === 'unissex' ? 'compartilhavel' : item.trim()
+
+    if (!PRODUCT_CATEGORIES.includes(normalized as ProductCategory)) {
+      throw new HttpError(400, 'Categoria inválida.')
+    }
+
+    return normalized as ProductCategory
+  })
+
+  return [...new Set(categories)]
 }
 
 function readProductInput(body: unknown): ProductInput {
@@ -143,10 +179,20 @@ function readProductInput(body: unknown): ProductInput {
   const brand = typeof value.brand === 'string' ? value.brand.trim() : ''
   const concentration =
     typeof value.concentration === 'string' ? value.concentration.trim() : ''
-  const category =
-    value.category === 'masculino' || value.category === 'feminino'
-      ? value.category
-      : null
+  const categories =
+    value.categories !== undefined
+      ? readProductCategories(value.categories)
+      : value.category === 'masculino' ||
+          value.category === 'feminino' ||
+          value.category === 'compartilhavel' ||
+          value.category === 'ofertas' ||
+          value.category === 'unissex'
+        ? readProductCategories([
+            value.category === 'unissex'
+              ? 'compartilhavel'
+              : value.category,
+          ])
+        : []
   const description =
     typeof value.description === 'string' ? value.description.trim() : ''
   const volumeMl = Number(value.volumeMl)
@@ -160,10 +206,6 @@ function readProductInput(body: unknown): ProductInput {
 
   if (!name || !brand || !concentration) {
     throw new HttpError(400, 'Nome, marca e concentração são obrigatórios.')
-  }
-
-  if (!category) {
-    throw new HttpError(400, 'Selecione a categoria do perfume.')
   }
 
   if (!Number.isSafeInteger(volumeMl) || volumeMl <= 0) {
@@ -206,7 +248,7 @@ function readProductInput(body: unknown): ProductInput {
     brand,
     concentration,
     description,
-    category,
+    categories,
     volumeMl,
     weightGrams,
     lengthCm,
@@ -393,7 +435,8 @@ function productWritePayload(input: ProductInput, imageUrl: string | null) {
     volume_ml: input.volumeMl,
     concentration: input.concentration,
     description: input.description,
-    category: input.category,
+    categories: input.categories,
+    category: input.categories[0] ?? null,
     pix_price_cents: input.pixPriceCents,
     debit_price_cents: Math.round(
       Math.round(input.pixPriceCents / 0.9) / 1.1,
@@ -1069,16 +1112,18 @@ Deno.serve(async (request) => {
         updates.debit_price_cents = Math.round(installmentTotalCents / 1.1)
       }
 
-      if (body.category !== undefined) {
-        if (
-          body.category !== null &&
-          body.category !== 'masculino' &&
-          body.category !== 'feminino'
-        ) {
-          throw new HttpError(400, 'Categoria inválida.')
-        }
-
-        updates.category = body.category
+      if (body.categories !== undefined) {
+        const categories = readProductCategories(body.categories)
+        updates.categories = categories
+        updates.category = categories[0] ?? null
+      } else if (body.category !== undefined) {
+        const categories = readProductCategories(
+          body.category === null || body.category === ''
+            ? []
+            : [body.category],
+        )
+        updates.categories = categories
+        updates.category = categories[0] ?? null
       }
 
       if (Object.keys(updates).length === 0) {

@@ -61,6 +61,7 @@ export interface AdminProduct {
   stock: number
   active: boolean
   category: string | null
+  categories: string[]
   images: string[]
   updatedAt: string
 }

@@ -79,7 +79,7 @@ export async function updateSupabaseProduct(
     stock: number
     active: boolean
     pixPriceCents?: number
-    category?: 'masculino' | 'feminino' | null
+    categories?: ('masculino' | 'feminino' | 'compartilhavel' | 'ofertas')[]
   },
 ): Promise<AdminProduct> {
   const data = await adminRequest<{ product: AdminProduct }>(
@@ -208,7 +208,7 @@ export interface ProductEditorInput {
   heightCm: number | null
   concentration: string
   description: string
-  category: 'masculino' | 'feminino'
+  categories: ('masculino' | 'feminino' | 'compartilhavel' | 'ofertas')[]
   pixPriceCents: number
   stock: number
   active: boolean

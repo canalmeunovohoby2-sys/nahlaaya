@@ -13,6 +13,7 @@ export const products: Product[] = [
     installmentTotal: 250.0,
     stock: 3,
     category: null,
+    categories: [],
     images: ['/images/products/AMEERATI.jpeg'],
   },
   {
@@ -27,6 +28,7 @@ export const products: Product[] = [
     installmentTotal: 430.4,
     stock: 2,
     category: null,
+    categories: [],
     images: ['/images/products/afaq.jpeg'],
   },
   {
@@ -41,6 +43,7 @@ export const products: Product[] = [
     installmentTotal: 408.0,
     stock: 2,
     category: null,
+    categories: [],
     images: ['/images/products/alkawn.jpeg'],
   },
   {
@@ -55,6 +58,7 @@ export const products: Product[] = [
     installmentTotal: 350.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/asad.jpeg'],
   },
   {
@@ -69,6 +73,7 @@ export const products: Product[] = [
     installmentTotal: 459.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ASAD%20BOURBON.jpeg'],
   },
   {
@@ -83,6 +88,7 @@ export const products: Product[] = [
     installmentTotal: 379.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ASAD%20ELIXIR.jpeg'],
   },
   {
@@ -97,6 +103,7 @@ export const products: Product[] = [
     installmentTotal: 280.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ATTAR%20AL%20WESAL.jpeg'],
   },
   {
@@ -111,6 +118,7 @@ export const products: Product[] = [
     installmentTotal: 408.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/BASIR.jpeg'],
   },
   {
@@ -125,6 +133,7 @@ export const products: Product[] = [
     installmentTotal: 320.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/delilah%20blanc.jpeg'],
   },
   {
@@ -139,6 +148,7 @@ export const products: Product[] = [
     installmentTotal: 380.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/DELILAH%20ROSE.jpeg'],
   },
   {
@@ -153,6 +163,7 @@ export const products: Product[] = [
     installmentTotal: 220.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/DURRAT%20AL%20AROOS.jpeg'],
   },
   {
@@ -167,6 +178,7 @@ export const products: Product[] = [
     installmentTotal: 319.84,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/DUBAI%C2%B4S%20CHOCOLATE.jpeg'],
   },
   {
@@ -181,6 +193,7 @@ export const products: Product[] = [
     installmentTotal: 299.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ECLAIRE.jpeg'],
   },
   {
@@ -195,6 +208,7 @@ export const products: Product[] = [
     installmentTotal: 359.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/CLUB%20DE%20NUIT.jpeg'],
   },
   {
@@ -209,6 +223,7 @@ export const products: Product[] = [
     installmentTotal: 398.4,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/FADA%20MASCULINO.jpeg'],
   },
   {
@@ -223,6 +238,7 @@ export const products: Product[] = [
     installmentTotal: 359.98,
     stock: 3,
     category: null,
+    categories: [],
     images: ['/images/products/FAKHAR%20WOMAN%20ROSE.jpeg'],
   },
   {
@@ -237,6 +253,7 @@ export const products: Product[] = [
     installmentTotal: 478.0,
     stock: 0,
     category: null,
+    categories: [],
     images: ['/images/products/Fakharlattafa.jpeg'],
   },
   {
@@ -251,6 +268,7 @@ export const products: Product[] = [
     installmentTotal: 330.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/JARDIN%20DE%20R%C3%8AVE.jpeg'],
   },
   {
@@ -265,6 +283,7 @@ export const products: Product[] = [
     installmentTotal: 579.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/HANNAH%20AL%20NASHAHWA.jpeg'],
   },
   {
@@ -279,6 +298,7 @@ export const products: Product[] = [
     installmentTotal: 359.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/HER%20CONFESSION.jpeg'],
   },
   {
@@ -293,6 +313,7 @@ export const products: Product[] = [
     installmentTotal: 330.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/la%20voie.jpeg'],
   },
   {
@@ -307,6 +328,7 @@ export const products: Product[] = [
     installmentTotal: 459.8,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/lychee%20musk.jpeg'],
   },
   {
@@ -321,6 +343,7 @@ export const products: Product[] = [
     installmentTotal: 331.5,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/MALEK.jpeg'],
   },
   {
@@ -335,6 +358,7 @@ export const products: Product[] = [
     installmentTotal: 480.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/MUSSAMAN.png'],
   },
   {
@@ -349,6 +373,7 @@ export const products: Product[] = [
     installmentTotal: 350.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/PHILOS%20MESSENGER.jpeg'],
   },
   {
@@ -363,6 +388,7 @@ export const products: Product[] = [
     installmentTotal: 388.72,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ROYAL%20AMBER.jpeg'],
   },
   {
@@ -377,6 +403,7 @@ export const products: Product[] = [
     installmentTotal: 219.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/SABAH%20AL%20WARD.jpeg'],
   },
   {
@@ -391,6 +418,7 @@ export const products: Product[] = [
     installmentTotal: 199.98,
     stock: 3,
     category: null,
+    categories: [],
     images: ['/images/products/sabahallward.jpeg'],
   },
   {
@@ -405,6 +433,7 @@ export const products: Product[] = [
     installmentTotal: 330.0,
     stock: 2,
     category: null,
+    categories: [],
     images: ['/images/products/SALVO%20ELIXIR.jpeg'],
   },
   {
@@ -419,6 +448,7 @@ export const products: Product[] = [
     installmentTotal: 260.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/shagaf.jpeg'],
   },
   {
@@ -433,6 +463,7 @@ export const products: Product[] = [
     installmentTotal: 600.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/THARWAH%20GOLD.jpeg'],
   },
   {
@@ -447,6 +478,7 @@ export const products: Product[] = [
     installmentTotal: 319.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/yara.jpeg'],
   },
   {
@@ -461,6 +493,7 @@ export const products: Product[] = [
     installmentTotal: 339.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/yara%20elixir.jpeg'],
   },
   {
@@ -475,6 +508,7 @@ export const products: Product[] = [
     installmentTotal: 259.98,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/yara%20moi.jpeg'],
   },
   {
@@ -489,6 +523,7 @@ export const products: Product[] = [
     installmentTotal: 342.0,
     stock: 1,
     category: null,
+    categories: [],
     images: ['/images/products/ZUHOOR.jpeg'],
   },
 ]

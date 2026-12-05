@@ -1,6 +1,10 @@
 import { products as fallbackProducts } from '../data/products'
 import { categoryLabels } from '../data/categories'
-import type { Product, ProductCategory } from '../types/product'
+import {
+  productCategoriesOf,
+  type Product,
+  type ProductCategory,
+} from '../types/product'
 
 export const CATALOG_CHANGED_EVENT = 'nahla-aya:catalog-changed'
 
@@ -64,13 +68,18 @@ export function getProductBySlug(slug: string): Product | undefined {
 }
 
 export function getProductsByCategory(category: ProductCategory): Product[] {
-  return catalogProducts.filter((product) => product.category === category)
+  return catalogProducts.filter((product) =>
+    productCategoriesOf(product).includes(category),
+  )
 }
 
 const HOME_SHELF_SIZE = 8
 
 export function getOfferProducts(): Product[] {
-  const flagged = catalogProducts.filter((product) => product.isOffer)
+  const flagged = catalogProducts.filter(
+    (product) =>
+      product.isOffer || productCategoriesOf(product).includes('ofertas'),
+  )
   return flagged.length > 0
     ? flagged
     : catalogProducts.slice(HOME_SHELF_SIZE, HOME_SHELF_SIZE * 2)
@@ -91,8 +100,11 @@ export function getBestSellerProducts(): Product[] {
 export function getRelatedProducts(product: Product): Product[] {
   return catalogProducts
     .filter((item) => {
-      const sharesCategory =
-        product.category !== null && item.category === product.category
+      const productCategories = productCategoriesOf(product)
+      const itemCategories = productCategoriesOf(item)
+      const sharesCategory = productCategories.some((category) =>
+        itemCategories.includes(category),
+      )
 
       return item.id !== product.id && (sharesCategory || item.brand === product.brand)
     })

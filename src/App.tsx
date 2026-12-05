@@ -13,6 +13,7 @@ import { AdminOrdersPage } from './pages/AdminOrdersPage'
 import { AdminProductsPage } from './pages/AdminProductsPage'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
+import { CompartilhaveisPage } from './pages/CompartilhaveisPage'
 import { ExchangesPage } from './pages/ExchangesPage'
 import { FemininosPage } from './pages/FemininosPage'
 import { HomePage } from './pages/HomePage'
@@ -56,6 +57,10 @@ function App() {
               <Route path="perfumes" element={<PerfumesPage />} />
               <Route path="femininos" element={<FemininosPage />} />
               <Route path="masculinos" element={<MasculinosPage />} />
+              <Route
+                path="compartilhaveis"
+                element={<CompartilhaveisPage />}
+              />
               <Route path="marcas" element={<MarcasPage />} />
               <Route path="ofertas" element={<OfertasPage />} />
               <Route path="produto/:slug" element={<ProductPage />} />

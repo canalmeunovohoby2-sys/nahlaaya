@@ -16,6 +16,11 @@ import {
 import { prepareProductImage } from '../../lib/product-image'
 import type { PreparedProductImage } from '../../lib/product-image'
 import { pricingFromPixCents } from '../../lib/product-pricing'
+import { productCategoryOptions } from '../../data/categories'
+import {
+  normalizeProductCategories,
+  type ProductCategory,
+} from '../../types/product'
 import type { AdminProduct } from '../../types/admin'
 
 interface AdminProductEditorProps {
@@ -61,12 +66,8 @@ export function AdminProductEditor({
   const [heightCm, setHeightCm] = useState(
     product?.heightCm ? String(product.heightCm) : '',
   )
-  const [category, setCategory] = useState<
-    'masculino' | 'feminino' | ''
-  >(
-    product?.category === 'masculino' || product?.category === 'feminino'
-      ? product.category
-      : '',
+  const [categories, setCategories] = useState<ProductCategory[]>(
+    normalizeProductCategories(product?.categories, product?.category),
   )
   const [description, setDescription] = useState(product?.description ?? '')
   const [price, setPrice] = useState(
@@ -123,11 +124,6 @@ export function AdminProductEditor({
 
     if (!name.trim() || !brand.trim() || !concentration.trim()) {
       setError('Preencha nome, marca e concentração.')
-      return
-    }
-
-    if (!category) {
-      setError('Selecione a categoria do perfume.')
       return
     }
 
@@ -203,7 +199,7 @@ export function AdminProductEditor({
       heightCm: heightValue,
       concentration: concentration.trim(),
       description: description.trim(),
-      category,
+      categories,
       pixPriceCents,
       stock: stockValue,
       active,
@@ -351,28 +347,35 @@ export function AdminProductEditor({
             </p>
           </div>
 
-          <div className="admin-field">
-            <label htmlFor="product-category">Categoria do perfume</label>
-            <select
-              id="product-category"
-              value={category}
-              onChange={(event) =>
-                setCategory(
-                  event.target.value === 'masculino' ||
-                    event.target.value === 'feminino'
-                    ? event.target.value
-                    : '',
-                )
-              }
-              required
+          <div className="admin-field admin-product-form__wide">
+            <span className="admin-field__label">Categorias do perfume</span>
+            <div
+              className="admin-category-checks admin-category-checks--form"
+              role="group"
+              aria-label="Categorias do perfume"
             >
-              <option value="">Selecione</option>
-              <option value="feminino">Feminino</option>
-              <option value="masculino">Masculino</option>
-            </select>
+              {productCategoryOptions.map((option) => (
+                <label key={option.value} className="admin-category-check">
+                  <input
+                    type="checkbox"
+                    checked={categories.includes(option.value)}
+                    onChange={() =>
+                      setCategories((current) =>
+                        current.includes(option.value)
+                          ? current.filter(
+                              (category) => category !== option.value,
+                            )
+                          : [...current, option.value],
+                      )
+                    }
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
             <p className="admin-field__hint">
-              Define em qual aba da vitrine o perfume será exibido (Masculinos,
-              Femininos ou Ofertas).
+              Marque quantas categorias quiser. O perfume aparece em todas as
+              abas selecionadas; sem marcação, fica somente em Todos os Perfumes.
             </p>
           </div>
 

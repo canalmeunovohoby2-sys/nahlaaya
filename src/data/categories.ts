@@ -19,7 +19,8 @@ export const navigation: NavItem[] = [
   { label: 'Todos os perfumes', to: '/perfumes', index: '02' },
   { label: 'Femininos', to: '/femininos', index: '03' },
   { label: 'Masculinos', to: '/masculinos', index: '04' },
-  { label: 'Ofertas', to: '/ofertas', index: '05' },
+  { label: 'Compartilháveis', to: '/compartilhaveis', index: '05' },
+  { label: 'Ofertas', to: '/ofertas', index: '06' },
 ]
 
 export const categories: CategoryInfo[] = [
@@ -36,15 +37,32 @@ export const categories: CategoryInfo[] = [
     path: '/masculinos',
   },
   {
-    id: 'unissex',
-    label: 'Unissex',
-    singular: 'Unissex',
-    path: '/perfumes',
+    id: 'compartilhavel',
+    label: 'Compartilháveis',
+    singular: 'Compartilhável',
+    path: '/compartilhaveis',
+  },
+  {
+    id: 'ofertas',
+    label: 'Ofertas',
+    singular: 'Oferta',
+    path: '/ofertas',
   },
 ]
 
 export const categoryLabels: Record<ProductCategory, string> = {
   feminino: 'Feminino',
   masculino: 'Masculino',
-  unissex: 'Unissex',
+  compartilhavel: 'Compartilhável',
+  ofertas: 'Oferta',
 }
+
+export const productCategoryOptions: {
+  value: ProductCategory
+  label: string
+}[] = [
+  { value: 'masculino', label: 'Masculinos' },
+  { value: 'feminino', label: 'Femininos' },
+  { value: 'compartilhavel', label: 'Compartilháveis' },
+  { value: 'ofertas', label: 'Ofertas' },
+]

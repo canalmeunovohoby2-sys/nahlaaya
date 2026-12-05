@@ -25,6 +25,7 @@
     "test:shipping-quote": "tsx --test tests/shipping-quote.test.ts",
     "test:shipping-defaults": "tsx --test tests/shipping-defaults.test.ts",
     "test:stock": "tsx --test tests/stock-availability.test.ts",
+    "test:categories": "tsx --test tests/product-categories.test.ts",
     "test:pricing": "tsx --test tests/product-pricing.test.ts",
     "test:currency": "tsx --test tests/currency-input.test.ts",
     "test:cors": "tsx --test tests/cors.test.ts",

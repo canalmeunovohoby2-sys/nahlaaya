@@ -8,7 +8,9 @@ const mainLinks = navigation.filter((item) =>
 )
 
 const collectionLinks = navigation.filter((item) =>
-  ['/femininos', '/masculinos', '/ofertas'].includes(item.to),
+  ['/femininos', '/masculinos', '/compartilhaveis', '/ofertas'].includes(
+    item.to,
+  ),
 )
 
 export function Footer() {

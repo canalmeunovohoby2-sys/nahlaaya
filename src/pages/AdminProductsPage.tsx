@@ -19,7 +19,12 @@ import {
 } from '../lib/currency-input'
 import { pricingFromPixCents } from '../lib/product-pricing'
 import { backendMode } from '../services/supabase/client'
+import { productCategoryOptions } from '../data/categories'
 import type { AdminProduct } from '../types/admin'
+import {
+  normalizeProductCategories,
+  type ProductCategory,
+} from '../types/product'
 
 type ProductFilter =
   | 'all'
@@ -34,10 +39,6 @@ type ToastTone = 'success' | 'error'
 interface ToastState {
   message: string
   tone: ToastTone
-}
-
-function categoryValue(value: string | null): '' | 'masculino' | 'feminino' {
-  return value === 'masculino' || value === 'feminino' ? value : ''
 }
 
 interface ProductRowProps {
@@ -62,7 +63,9 @@ function AdminProductRow({
   )
   const [stock, setStock] = useState(String(product.stock))
   const [active, setActive] = useState(product.active)
-  const [category, setCategory] = useState(categoryValue(product.category))
+  const [categories, setCategories] = useState<ProductCategory[]>(
+    normalizeProductCategories(product.categories, product.category),
+  )
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -74,11 +77,18 @@ function AdminProductRow({
   const parsedStock = Number(stock)
   const stockValid =
     Number.isSafeInteger(parsedStock) && parsedStock >= 0
+  const initialCategories = normalizeProductCategories(
+    product.categories,
+    product.category,
+  )
+  const categoriesChanged =
+    [...categories].sort().join('|') !==
+    [...initialCategories].sort().join('|')
   const dirty =
     parseCurrencyInput(priceInput) !== product.pixPriceCents ||
     stock !== String(product.stock) ||
     active !== product.active ||
-    category !== categoryValue(product.category)
+    categoriesChanged
   const currentStock = stockValid ? parsedStock : product.stock
   const lowStock = currentStock > 0 && currentStock <= 3
   const emptyStock = currentStock === 0
@@ -97,6 +107,14 @@ function AdminProductRow({
     const current = Number(stock)
     const base = Number.isFinite(current) ? current : 0
     setStock(String(Math.max(0, Math.trunc(base + delta))))
+  }
+
+  function toggleCategory(value: ProductCategory) {
+    setCategories((current) =>
+      current.includes(value)
+        ? current.filter((category) => category !== value)
+        : [...current, value],
+    )
   }
 
   async function handleSave() {
@@ -127,11 +145,11 @@ function AdminProductRow({
         stock: number
         active: boolean
         pixPriceCents?: number
-        category: 'masculino' | 'feminino' | null
+        categories: ProductCategory[]
       } = {
         stock: parsedStock,
         active,
-        category: category || null,
+        categories,
       }
 
       if (priceCents !== product.pixPriceCents) {
@@ -144,7 +162,9 @@ function AdminProductRow({
       setPriceInput(formatCurrencyInputFromCents(updated.pixPriceCents))
       setStock(String(updated.stock))
       setActive(updated.active)
-      setCategory(categoryValue(updated.category))
+      setCategories(
+        normalizeProductCategories(updated.categories, updated.category),
+      )
       onToast('Produto atualizado com sucesso.', 'success')
     } catch (error) {
       onToast(
@@ -216,18 +236,22 @@ function AdminProductRow({
             <span className="admin-table__sub">
               {product.brand} · {product.volumeMl} ml · {product.concentration}
             </span>
-            <select
-              className="admin-category-select"
-              value={category}
-              onChange={(event) =>
-                setCategory(categoryValue(event.target.value))
-              }
-              aria-label={`Categoria de ${product.name}`}
+            <div
+              className="admin-category-checks"
+              role="group"
+              aria-label={`Categorias de ${product.name}`}
             >
-              <option value="">Sem categoria</option>
-              <option value="feminino">Feminino</option>
-              <option value="masculino">Masculino</option>
-            </select>
+              {productCategoryOptions.map((option) => (
+                <label key={option.value} className="admin-category-check">
+                  <input
+                    type="checkbox"
+                    checked={categories.includes(option.value)}
+                    onChange={() => toggleCategory(option.value)}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
           </div>
         </div>
       </td>
@@ -480,7 +504,7 @@ export function AdminProductsPage() {
       (product) => product.stock > 0 && product.stock <= 3,
     ).length,
     out: products.filter((product) => product.stock === 0).length,
-    uncategorized: products.filter((product) => !product.category).length,
+    uncategorized: products.filter((product) => normalizeProductCategories(product.categories, product.category).length === 0).length,
   }
 
   const filterOptions: { value: ProductFilter; label: string; count: number }[] =
@@ -510,7 +534,7 @@ export function AdminProductsPage() {
               ? product.stock > 0 && product.stock <= 3
               : filter === 'out'
                 ? product.stock === 0
-                : !product.category
+                : normalizeProductCategories(product.categories, product.category).length === 0
 
     if (!matchesFilter) {
       return false

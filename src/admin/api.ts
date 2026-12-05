@@ -226,7 +226,7 @@ export async function updateProduct(
     stock: number
     active: boolean
     pixPriceCents?: number
-    category?: 'masculino' | 'feminino' | null
+    categories?: ('masculino' | 'feminino' | 'compartilhavel' | 'ofertas')[]
   },
   csrfToken: string,
 ): Promise<AdminProduct> {

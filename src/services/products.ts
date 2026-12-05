@@ -1,4 +1,7 @@
-import type { Product, ProductCategory } from '../types/product'
+import {
+  normalizeProductCategories,
+  type Product,
+} from '../types/product'
 import { supabase } from './supabase/client'
 
 interface ProductRow {
@@ -14,16 +17,13 @@ interface ProductRow {
   installment_total_cents: number
   stock: number
   category: string | null
+  categories: string[] | null
   images: string[] | null
 }
 
 function mapProduct(row: ProductRow): Product {
-  const category =
-    row.category === 'feminino' ||
-    row.category === 'masculino' ||
-    row.category === 'unissex'
-      ? (row.category as ProductCategory)
-      : null
+  const categories = normalizeProductCategories(row.categories, row.category)
+  const category = categories[0] ?? null
 
   return {
     id: row.id,
@@ -38,7 +38,9 @@ function mapProduct(row: ProductRow): Product {
     installmentTotal: row.installment_total_cents / 100,
     stock: row.stock,
     category,
+    categories,
     images: Array.isArray(row.images) ? row.images : [],
+    isOffer: categories.includes('ofertas'),
   }
 }
 

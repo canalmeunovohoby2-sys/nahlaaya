@@ -22,6 +22,7 @@ import {
   slugify,
 } from '../lib/catalog'
 import { formatCurrency, formatVolume, getInstallmentAmount } from '../lib/format'
+import { productCategoriesOf } from '../types/product'
 import { buildProductWhatsAppUrl } from '../lib/whatsapp'
 
 
@@ -77,6 +78,9 @@ function ProductPageContent({ slug }: { slug: string }) {
   }
 
   const soldOut = product.stock <= 0
+  const productCategoryLabels = productCategoriesOf(product)
+    .map((category) => getCategoryLabel(category))
+    .join(' · ')
   const relatedProducts = getRelatedProducts(product)
 
   const activeImageSource = product.images[activeImage] ?? product.images[0]
@@ -162,8 +166,8 @@ function ProductPageContent({ slug }: { slug: string }) {
             <p className="product-info__meta">
               <span>{formatVolume(product.volumeMl)}</span>
               <span>{product.concentration}</span>
-              {product.category ? (
-                <span>{getCategoryLabel(product.category)}</span>
+              {productCategoryLabels ? (
+                <span>{productCategoryLabels}</span>
               ) : null}
             </p>
 
@@ -274,10 +278,10 @@ function ProductPageContent({ slug }: { slug: string }) {
                   <dt>Concentração</dt>
                   <dd>{product.concentration}</dd>
                 </div>
-                {product.category ? (
+                {productCategoryLabels ? (
                   <div>
                     <dt>Categoria</dt>
-                    <dd>{getCategoryLabel(product.category)}</dd>
+                    <dd>{productCategoryLabels}</dd>
                   </div>
                 ) : null}
                 <div>

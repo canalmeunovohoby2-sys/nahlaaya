@@ -2502,6 +2502,55 @@
   color: var(--danger);
 }
 
+.admin-field__label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted-strong);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-category-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 6px;
+}
+
+.admin-category-checks--form {
+  gap: 8px 16px;
+  padding: 10px 0 2px;
+}
+
+.admin-category-checks--form .admin-category-check {
+  gap: 7px;
+  font-size: 13px;
+}
+
+.admin-category-checks--form .admin-category-check input {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-category-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-strong);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.admin-category-check input {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--green-800);
+}
+
 .admin-category-select {
   display: block;
   max-width: 150px;
