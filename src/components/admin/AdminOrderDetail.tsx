@@ -131,7 +131,12 @@ export function AdminOrderDetailPanel({
   const trackingWhatsAppNumber = normalizeBrazilianWhatsAppNumber(
     order.customer_phone,
   )
-  const trackingPageUrl = `${window.location.origin}/acompanhar-pedido?pedido=${encodeURIComponent(order.order_number)}`
+  const publicSiteOrigin =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1'
+      ? 'https://nahlaaya.com.br'
+      : window.location.origin
+  const trackingPageUrl = `${publicSiteOrigin}/acompanhar-pedido?pedido=${encodeURIComponent(order.order_number)}`
   const trackingWhatsAppUrl =
     order.tracking_code && trackingWhatsAppNumber
       ? `https://wa.me/${trackingWhatsAppNumber}?text=${encodeURIComponent(

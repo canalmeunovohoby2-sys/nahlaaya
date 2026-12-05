@@ -25,7 +25,7 @@ export function jsonResponse(
 
 export function corsHeaders(request?: Request): Record<string, string> {
   const allowedOrigins = getAllowedAppOrigins()
-  const primaryOrigin = allowedOrigins[0] ?? 'https://nahlaaya.vercel.app'
+  const primaryOrigin = allowedOrigins[0] ?? 'https://nahlaaya.com.br'
   const requestOrigin = request?.headers.get('Origin')?.trim()
   const allowedOrigin =
     requestOrigin && allowedOrigins.includes(requestOrigin)

@@ -1,4 +1,4 @@
-import {
+﻿import {
   buildMercadoPagoPreferencePayload,
   createMercadoPagoPreference,
   readMercadoPagoPreferenceCheckoutUrl,
@@ -7,7 +7,7 @@ import {
 import { requireMercadoPagoConfig } from '../_shared/mercadopago-credentials.ts'
 import {
   assertAllowedOrigin,
-  resolveAppOrigin,
+  getPrimaryAppOrigin,
 } from '../_shared/app-origin.ts'
 import {
   corsHeaders,
@@ -55,7 +55,7 @@ function resolveWebhookUrl(): string {
   const url = configured || `${supabaseUrl}/functions/v1/mercadopago-webhook`
 
   if (!url.startsWith('https://')) {
-    throw new HttpError(503, 'URL do webhook do Mercado Pago não configurada.')
+    throw new HttpError(503, 'URL do webhook do Mercado Pago nÃ£o configurada.')
   }
 
   return url
@@ -84,7 +84,7 @@ Deno.serve(async (request) => {
   const headers = corsHeaders(request)
 
   if (request.method !== 'POST') {
-    return jsonResponse({ message: 'Método não permitido.' }, 405, headers)
+    return jsonResponse({ message: 'MÃ©todo nÃ£o permitido.' }, 405, headers)
   }
 
   try {
@@ -92,13 +92,13 @@ Deno.serve(async (request) => {
     await enforceRateLimit(request, 10, 10 * 60 * 1000)
 
     if (!request.headers.get('Content-Type')?.includes('application/json')) {
-      throw new HttpError(415, 'Formato de requisição inválido.')
+      throw new HttpError(415, 'Formato de requisiÃ§Ã£o invÃ¡lido.')
     }
 
     const raw = await request.text()
 
     if (raw.length > 8_192) {
-      throw new HttpError(413, 'Requisição muito grande.')
+      throw new HttpError(413, 'RequisiÃ§Ã£o muito grande.')
     }
 
     let body: Record<string, unknown>
@@ -106,11 +106,11 @@ Deno.serve(async (request) => {
     try {
       body = JSON.parse(raw) as Record<string, unknown>
     } catch {
-      throw new HttpError(400, 'Dados inválidos.')
+      throw new HttpError(400, 'Dados invÃ¡lidos.')
     }
 
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      throw new HttpError(400, 'Dados inválidos.')
+      throw new HttpError(400, 'Dados invÃ¡lidos.')
     }
 
     const orderAccessToken =
@@ -119,7 +119,7 @@ Deno.serve(async (request) => {
         : ''
 
     if (!orderAccessToken) {
-      throw new HttpError(401, 'Acesso ao pedido não autorizado.')
+      throw new HttpError(401, 'Acesso ao pedido nÃ£o autorizado.')
     }
 
     const orderAccess = await verifyOrderAccessToken(orderAccessToken)
@@ -136,17 +136,17 @@ Deno.serve(async (request) => {
       .maybeSingle()
 
     if (orderError) {
-      throw new HttpError(503, 'Não foi possível consultar o pedido.')
+      throw new HttpError(503, 'NÃ£o foi possÃ­vel consultar o pedido.')
     }
 
     if (!orderData) {
-      throw new HttpError(404, 'Pedido não encontrado.')
+      throw new HttpError(404, 'Pedido nÃ£o encontrado.')
     }
 
     const order = orderData as OrderRow
 
     if (order.payment_status !== 'pending') {
-      throw new HttpError(409, 'O pedido não está pendente de pagamento.')
+      throw new HttpError(409, 'O pedido nÃ£o estÃ¡ pendente de pagamento.')
     }
 
     if (
@@ -155,7 +155,7 @@ Deno.serve(async (request) => {
     ) {
       throw new HttpError(
         409,
-        'O prazo de pagamento do pedido expirou. Refaça o checkout.',
+        'O prazo de pagamento do pedido expirou. RefaÃ§a o checkout.',
       )
     }
 
@@ -166,7 +166,7 @@ Deno.serve(async (request) => {
       .maybeSingle()
 
     if (customerError || !customerData) {
-      throw new HttpError(503, 'Não foi possível consultar o comprador.')
+      throw new HttpError(503, 'NÃ£o foi possÃ­vel consultar o comprador.')
     }
 
     const customer = customerData as CustomerRow
@@ -180,13 +180,13 @@ Deno.serve(async (request) => {
       .order('id', { ascending: true })
 
     if (itemError) {
-      throw new HttpError(503, 'Não foi possível consultar os itens do pedido.')
+      throw new HttpError(503, 'NÃ£o foi possÃ­vel consultar os itens do pedido.')
     }
 
     const itemRows = (itemData ?? []) as OrderItemRow[]
 
     if (itemRows.length === 0) {
-      throw new HttpError(409, 'O pedido não possui itens para pagamento.')
+      throw new HttpError(409, 'O pedido nÃ£o possui itens para pagamento.')
     }
 
     const items = itemRows.map((item) => ({
@@ -207,18 +207,18 @@ Deno.serve(async (request) => {
     if (shippingCents <= 0) {
       throw new HttpError(
         409,
-        'Frete inválido para pagamento. Recalcule o frete e tente novamente.',
+        'Frete invÃ¡lido para pagamento. Recalcule o frete e tente novamente.',
       )
     }
 
     if (itemsTotalCents + shippingCents !== order.total_cents) {
       throw new HttpError(
         409,
-        'Os valores do pedido não conferem. Refaça o checkout.',
+        'Os valores do pedido nÃ£o conferem. RefaÃ§a o checkout.',
       )
     }
 
-    const appOrigin = resolveAppOrigin(request)
+    const appOrigin = getPrimaryAppOrigin()
     const orderQuery = encodeURIComponent(order.order_number)
     const tokenQuery = encodeURIComponent(orderAccessToken)
     const preferencePayload = buildMercadoPagoPreferencePayload({
@@ -247,7 +247,7 @@ Deno.serve(async (request) => {
     const initPoint = readMercadoPagoPreferenceCheckoutUrl(preference)
 
     if (!preferenceId || !initPoint) {
-      throw new HttpError(502, 'Resposta inválida do Mercado Pago.')
+      throw new HttpError(502, 'Resposta invÃ¡lida do Mercado Pago.')
     }
 
     const { error: updateError } = await client
@@ -261,7 +261,7 @@ Deno.serve(async (request) => {
       .eq('payment_status', 'pending')
 
     if (updateError) {
-      throw new HttpError(503, 'Não foi possível salvar a preferência de pagamento.')
+      throw new HttpError(503, 'NÃ£o foi possÃ­vel salvar a preferÃªncia de pagamento.')
     }
 
     return jsonResponse(
@@ -279,7 +279,7 @@ Deno.serve(async (request) => {
     const message =
       error instanceof Error
         ? error.message
-        : 'Não foi possível criar a preferência de pagamento.'
+        : 'NÃ£o foi possÃ­vel criar a preferÃªncia de pagamento.'
 
     return jsonResponse({ message }, status, headers)
   }

@@ -1,6 +1,10 @@
 import { HttpError } from './http.ts'
 
-const FALLBACK_ORIGIN = 'https://nahlaaya.vercel.app'
+const PRIMARY_ORIGIN = 'https://nahlaaya.com.br'
+const SECONDARY_ORIGINS = [
+  'https://www.nahlaaya.com.br',
+  'https://nahlaaya.vercel.app',
+]
 
 function normalizeOrigin(value: string): string {
   return value.trim().replace(/\/+$/, '')
@@ -16,7 +20,13 @@ export function getAllowedAppOrigins(): string[] {
     .map(normalizeOrigin)
     .filter((value) => value.length > 0)
 
-  return [...new Set(configured.length > 0 ? configured : [FALLBACK_ORIGIN])]
+  return [
+    ...new Set([
+      PRIMARY_ORIGIN,
+      ...configured,
+      ...SECONDARY_ORIGINS,
+    ]),
+  ]
 }
 
 export function assertAllowedOrigin(request: Request): void {
@@ -31,6 +41,10 @@ export function assertAllowedOrigin(request: Request): void {
   if (!allowedOrigins.includes(normalizeOrigin(requestOrigin))) {
     throw new HttpError(403, 'Origem não permitida.')
   }
+}
+
+export function getPrimaryAppOrigin(): string {
+  return getAllowedAppOrigins()[0] ?? PRIMARY_ORIGIN
 }
 
 export function resolveAppOrigin(request: Request): string {

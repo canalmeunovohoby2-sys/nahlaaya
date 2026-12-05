@@ -24,15 +24,6 @@ Deno.serve(async (request) => {
     const admin = await requireAdmin(request)
     assertMelhorEnvioConfigured()
 
-    const appOrigin = Deno.env.get('APP_ORIGIN')?.trim()
-
-    if (!appOrigin) {
-      throw new HttpError(
-        503,
-        'APP_ORIGIN não configurado. Configure com https://nahlaaya.vercel.app.',
-      )
-    }
-
     const redirectUri = new URL(Deno.env.get('MELHOR_ENVIO_REDIRECT_URI')!)
     const expectedCallback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/melhor-envio-oauth-callback`
 

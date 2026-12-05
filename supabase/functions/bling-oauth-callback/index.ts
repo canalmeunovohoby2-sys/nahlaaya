@@ -1,3 +1,4 @@
+import { getAllowedAppOrigins } from '../_shared/app-origin.ts'
 import {
   exchangeBlingCode,
   saveBlingTokens,
@@ -7,8 +8,7 @@ import { HttpError } from '../_shared/http.ts'
 import { getServiceClient } from '../_shared/supabase.ts'
 
 function appOrigin(): string {
-  return (Deno.env.get('APP_ORIGIN')?.trim() || 'https://nahlaaya.vercel.app')
-    .replace(/\/+$/, '')
+  return getAllowedAppOrigins()[0] ?? 'https://nahlaaya.com.br'
 }
 
 function redirectToAdmin(params: Record<string, string>): Response {

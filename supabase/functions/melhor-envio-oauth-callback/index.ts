@@ -1,3 +1,4 @@
+import { getAllowedAppOrigins } from '../_shared/app-origin.ts'
 import { handleOptions, HttpError } from '../_shared/http.ts'
 import {
   assertMelhorEnvioConfigured,
@@ -30,20 +31,8 @@ Deno.serve(async (request) => {
     return handleOptions(request)
   }
 
-  const appOrigin = Deno.env.get('APP_ORIGIN')?.trim()
-
-  if (!appOrigin) {
-    return new Response(
-      JSON.stringify({
-        message:
-          'APP_ORIGIN não configurado. Configure com https://nahlaaya.vercel.app.',
-      }),
-      {
-        status: 503,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      },
-    )
-  }
+  const appOrigin =
+    getAllowedAppOrigins()[0] ?? 'https://nahlaaya.com.br'
 
   if (request.method !== 'GET') {
     return adminRedirect(appOrigin, 'error', 'Método não permitido.')

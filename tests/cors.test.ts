@@ -12,7 +12,7 @@ test('CORS usa a origem permitida da requisição e não concatena domínios', (
     env: {
       get: (key) =>
         key === 'APP_ORIGIN'
-          ? 'https://nahlaaya.vercel.app,https://nahlaaya.com.br'
+          ? 'https://nahlaaya.com.br,https://www.nahlaaya.com.br,https://nahlaaya.vercel.app'
           : undefined,
     },
   }
@@ -39,11 +39,11 @@ test('CORS usa a origem permitida da requisição e não concatena domínios', (
     assert.equal(secondOrigin.Vary, 'Origin')
     assert.equal(
       withoutOrigin['Access-Control-Allow-Origin'],
-      'https://nahlaaya.vercel.app',
+      'https://nahlaaya.com.br',
     )
     assert.equal(
       blockedOrigin['Access-Control-Allow-Origin'],
-      'https://nahlaaya.vercel.app',
+      'https://nahlaaya.com.br',
     )
     assert.equal(
       blockedOrigin['Access-Control-Allow-Origin'].includes(','),
