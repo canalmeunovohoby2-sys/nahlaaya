@@ -52,6 +52,7 @@
     "tsx": "^4.23.15"
   },
   "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

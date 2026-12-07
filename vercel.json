@@ -42,7 +42,6 @@
     { "src": "/checkout", "dest": "/index.html" },
     { "src": "/carrinho", "dest": "/index.html" },
     { "src": "/acompanhar-pedido", "dest": "/index.html" },
-    { "src": "/pedido/.*", "dest": "/index.html" },
-    { "src": "/.*", "status": 404, "dest": "/index.html" }
+    { "src": "/pedido/.*", "dest": "/index.html" }
   ]
 }

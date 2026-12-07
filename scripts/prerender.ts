@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import chromium from '@sparticuz/chromium'
 import puppeteer from 'puppeteer'
 import { preview } from 'vite'
 
@@ -20,7 +21,16 @@ function sitemapPaths(): string[] {
     .map((url) => new URL(url).pathname)
 }
 
-function launchBrowser() {
+async function launchBrowser() {
+  if (process.platform === 'linux') {
+    return puppeteer.launch({
+      args: chromium.args,
+      defaultViewport: chromium.defaultViewport,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless,
+    })
+  }
+
   return puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
@@ -90,18 +100,6 @@ async function main() {
           writeRouteHtml(route, shellHtml)
         }
 
-        fs.writeFileSync(
-          path.join(OUTPUT_DIR, 'prerender-debug.json'),
-          JSON.stringify(
-            {
-              mode: 'shell',
-              routes: paths,
-              rootFiles: fs.readdirSync(OUTPUT_DIR),
-            },
-            null,
-            2,
-          ),
-        )
         console.log(`[seo] shell gravado em ${paths.length} rotas.`)
 
         return
