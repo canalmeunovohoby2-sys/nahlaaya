@@ -90,6 +90,20 @@ async function main() {
           writeRouteHtml(route, shellHtml)
         }
 
+        fs.writeFileSync(
+          path.join(OUTPUT_DIR, 'prerender-debug.json'),
+          JSON.stringify(
+            {
+              mode: 'shell',
+              routes: paths,
+              rootFiles: fs.readdirSync(OUTPUT_DIR),
+            },
+            null,
+            2,
+          ),
+        )
+        console.log(`[seo] shell gravado em ${paths.length} rotas.`)
+
         return
       }
     }
