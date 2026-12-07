@@ -31,17 +31,12 @@
       ]
     }
   ],
-  "routes": [
-    { "handle": "filesystem" },
-    {
-      "src": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|sobre|contato|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
-      "dest": "/$1.html"
-    },
-    { "src": "/produto/([^/]+)", "dest": "/produto/$1.html" },
-    { "src": "/admin(?:/.*)?", "dest": "/index.html" },
-    { "src": "/checkout", "dest": "/index.html" },
-    { "src": "/carrinho", "dest": "/index.html" },
-    { "src": "/acompanhar-pedido", "dest": "/index.html" },
-    { "src": "/pedido/.*", "dest": "/index.html" }
+  "rewrites": [
+    { "source": "/admin/:path*", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/checkout", "destination": "/index.html" },
+    { "source": "/carrinho", "destination": "/index.html" },
+    { "source": "/acompanhar-pedido", "destination": "/index.html" },
+    { "source": "/pedido/:path*", "destination": "/index.html" }
   ]
 }
