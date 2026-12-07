@@ -7,7 +7,9 @@
     "dev": "concurrently -k -n web,api -c green,yellow \"vite --port 5174\" \"tsx watch server/index.ts\"",
     "dev:web": "vite --port 5174",
     "dev:api": "tsx watch server/index.ts",
-    "build": "tsc -b && tsx scripts/generate-sitemap.ts && vite build && tsc --noEmit -p tsconfig.server.json && tsx scripts/prerender.ts",
+    "build": "tsc -b && tsx scripts/generate-sitemap.ts && tsx scripts/generate-shopping-feed.ts && vite build && tsc --noEmit -p tsconfig.server.json && tsx scripts/prerender.ts",
+    "optimize:banners": "tsx scripts/optimize-banners.ts",
+    "generate:shopping-feed": "tsx scripts/generate-shopping-feed.ts",
     "typecheck": "tsc -b && tsc --noEmit -p tsconfig.server.json",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -27,6 +29,7 @@
     "test:stock": "tsx --test tests/stock-availability.test.ts",
     "test:categories": "tsx --test tests/product-categories.test.ts",
     "test:product-content": "tsx --test tests/product-content.test.ts",
+    "test:shopping-feed": "tsx --test tests/shopping-feed.test.ts",
     "test:pricing": "tsx --test tests/product-pricing.test.ts",
     "test:currency": "tsx --test tests/currency-input.test.ts",
     "test:cors": "tsx --test tests/cors.test.ts",
@@ -57,6 +60,7 @@
     "concurrently": "^10.0.6",
     "oxlint": "^1.89.0",
     "puppeteer": "^26.0.0",
+    "sharp": "^0.35.6",
     "typescript": "~7.0.2",
     "vite": "^8.3.5"
   }
