@@ -17,6 +17,11 @@ const AdminLayout = lazy(() =>
     default: module.AdminLayout,
   })),
 )
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((module) => ({
+    default: module.AboutPage,
+  })),
+)
 const AdminCustomersPage = lazy(() =>
   import('./pages/AdminCustomersPage').then((module) => ({
     default: module.AdminCustomersPage,
@@ -60,6 +65,11 @@ const CheckoutPage = lazy(() =>
 const CompartilhaveisPage = lazy(() =>
   import('./pages/CompartilhaveisPage').then((module) => ({
     default: module.CompartilhaveisPage,
+  })),
+)
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((module) => ({
+    default: module.ContactPage,
   })),
 )
 const ExchangesPage = lazy(() =>
@@ -170,6 +180,8 @@ function App() {
               />
               <Route path="marcas" element={<MarcasPage />} />
               <Route path="ofertas" element={<OfertasPage />} />
+              <Route path="sobre" element={<AboutPage />} />
+              <Route path="contato" element={<ContactPage />} />
               <Route path="produto/:slug" element={<ProductPage />} />
               <Route path="carrinho" element={<CartPage />} />
               <Route path="checkout" element={<CheckoutPage />} />

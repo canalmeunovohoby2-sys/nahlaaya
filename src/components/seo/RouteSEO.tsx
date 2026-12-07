@@ -6,6 +6,7 @@ import {
   getProductsByCategory,
 } from '../../lib/catalog'
 import { useCatalog } from '../../context/CatalogContext'
+import { businessInfo } from '../../data/business-info'
 import { legalLinks } from '../../data/legal'
 import { buildProductMetaDescription } from '../../lib/product-description'
 import { SEOHead } from './SEOHead'
@@ -166,6 +167,10 @@ export function RouteSEO() {
   const path = cleanPath(pathname)
   const canonicalPath = `${SITE_URL}${path === '/' ? '/' : path}`
 
+  if (path === '/sobre' || path === '/contato') {
+    return null
+  }
+
   if (path === '/') {
     return (
       <SEOHead
@@ -177,9 +182,27 @@ export function RouteSEO() {
           {
             '@context': 'https://schema.org',
             '@type': 'Organization',
-            name: 'Nahla Aya',
+            name: businessInfo.legalName || 'Nahla Aya',
             url: SITE_URL,
             logo: absolute('/logosite.png'),
+            ...(businessInfo.supportEmail
+              ? { email: businessInfo.supportEmail }
+              : {}),
+            ...(businessInfo.whatsappNumber
+              ? { telephone: `+${businessInfo.whatsappNumber}` }
+              : {}),
+            ...(businessInfo.instagramUrl
+              ? { sameAs: [businessInfo.instagramUrl] }
+              : {}),
+            ...(businessInfo.commercialAddress
+              ? {
+                  address: {
+                    '@type': 'PostalAddress',
+                    streetAddress: businessInfo.commercialAddress,
+                  },
+                }
+              : {}),
+            ...(businessInfo.cnpj ? { taxID: businessInfo.cnpj } : {}),
           },
           {
             '@context': 'https://schema.org',

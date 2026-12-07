@@ -16,6 +16,8 @@ const staticPaths = [
   '/compartilhaveis',
   '/marcas',
   '/ofertas',
+  '/sobre',
+  '/contato',
   '/politica-de-privacidade',
   '/trocas-e-devolucoes',
   '/politica-de-entrega',

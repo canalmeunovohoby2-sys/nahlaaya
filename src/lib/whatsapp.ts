@@ -1,5 +1,12 @@
-export const WHATSAPP_NUMBER = '5521990845544'
-export const WHATSAPP_DISPLAY = '21 99084-5544'
+import { businessInfo } from '../data/business-info'
+
+const digitsOnly = (value: string) => value.replace(/\D/g, '')
+
+export const WHATSAPP_NUMBER =
+  digitsOnly(businessInfo.whatsappNumber) ||
+  digitsOnly(businessInfo.supportPhone)
+export const WHATSAPP_DISPLAY =
+  businessInfo.supportPhone || businessInfo.whatsappNumber
 export const WHATSAPP_HEADER_MESSAGE =
   'Olá! Conheci a Nahla Aya pela loja virtual e gostaria de obter mais informações.'
 

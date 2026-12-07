@@ -13,6 +13,7 @@ import './styles/components.css'
 import './styles/home.css'
 import './styles/pages.css'
 import './styles/legal.css'
+import './styles/institutional.css'
 import './styles/checkout.css'
 import './styles/admin.css'
 

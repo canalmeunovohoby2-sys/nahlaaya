@@ -1,38 +1,43 @@
 /**
- * Informações comerciais que ainda dependem de confirmação da cliente.
+ * Informações comerciais e de atendimento da Nahla Aya.
  *
- * Os campos ficam centralizados aqui para que a loja possa preenchê-los sem
- * espalhar dados fictícios ou marcadores visuais pelas páginas públicas.
- * Enquanto um valor for `null`, ele não deve ser exibido ao consumidor.
+ * Campos sem informação confirmada no projeto permanecem como string vazia e
+ * não são renderizados nas páginas públicas.
  */
 export interface BusinessInfo {
-  legalName: string | null
-  cnpj: string | null
-  commercialAddress: string | null
-  supportEmail: string | null
-  supportPhone: string | null
-  supportHours: string | null
-  privacyContactChannel: string | null
-  returnsContactChannel: string | null
-  defaultCarrier: string | null
-  shippingQuoteProvider: string | null
-  postingDeadline: string | null
-  deliveryEstimate: string | null
+  legalName: string
+  cnpj: string
+  commercialAddress: string
+  supportEmail: string
+  supportPhone: string
+  supportHours: string
+  privacyContactChannel: string
+  returnsContactChannel: string
+  instagramHandle: string
+  instagramUrl: string
+  whatsappNumber: string
+  defaultCarrier: string
+  shippingQuoteProvider: string
+  postingDeadline: string
+  deliveryEstimate: string
 }
 
 export const businessInfo: BusinessInfo = {
-  legalName: null,
-  cnpj: null,
-  commercialAddress: null,
-  supportEmail: null,
-  supportPhone: null,
-  supportHours: null,
-  privacyContactChannel: null,
-  returnsContactChannel: null,
-  defaultCarrier: null,
-  shippingQuoteProvider: null,
-  postingDeadline: null,
-  deliveryEstimate: null,
+  legalName: 'Nahla Aya',
+  cnpj: '',
+  commercialAddress: '',
+  supportEmail: '',
+  supportPhone: '21 99084-5544',
+  supportHours: '',
+  privacyContactChannel: 'WhatsApp',
+  returnsContactChannel: 'WhatsApp',
+  instagramHandle: '',
+  instagramUrl: '',
+  whatsappNumber: '5521990845544',
+  defaultCarrier: '',
+  shippingQuoteProvider: '',
+  postingDeadline: '',
+  deliveryEstimate: '',
 }
 
 export const pendingBusinessInfo = Object.entries(businessInfo)

@@ -3,12 +3,23 @@
   "cleanUrls": true,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/google-shopping.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
+    }
+  ],
   "routes": [
     {
       "handle": "filesystem"
     },
     {
-      "src": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
+      "src": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|sobre|contato|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
       "dest": "/"
     },
     {

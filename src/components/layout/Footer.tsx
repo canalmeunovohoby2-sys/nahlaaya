@@ -1,11 +1,19 @@
 import { Link } from 'react-router-dom'
 import { siteConfig } from '../../config/site'
+import { businessInfo } from '../../data/business-info'
 import { navigation } from '../../data/categories'
 import { legalLinks } from '../../data/legal'
+import {
+  buildWhatsAppUrl,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_HEADER_MESSAGE,
+} from '../../lib/whatsapp'
 
-const mainLinks = navigation.filter((item) =>
-  ['/', '/perfumes'].includes(item.to),
-)
+const mainLinks = [
+  ...navigation.filter((item) => ['/', '/perfumes'].includes(item.to)),
+  { label: 'Sobre', to: '/sobre' },
+  { label: 'Contato', to: '/contato' },
+]
 
 const collectionLinks = navigation.filter((item) =>
   ['/femininos', '/masculinos', '/compartilhaveis', '/ofertas'].includes(
@@ -34,6 +42,40 @@ export function Footer() {
             <p className="footer__description">
               Uma curadoria de perfumes para acompanhar a sua história.
             </p>
+            <div className="footer__contact">
+              <p className="footer__contact-label">Atendimento</p>
+              <a
+                className="footer__contact-link"
+                href={buildWhatsAppUrl(WHATSAPP_HEADER_MESSAGE)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                WhatsApp {WHATSAPP_DISPLAY}
+              </a>
+              {businessInfo.supportEmail ? (
+                <a
+                  className="footer__contact-link"
+                  href={`mailto:${businessInfo.supportEmail}`}
+                >
+                  {businessInfo.supportEmail}
+                </a>
+              ) : null}
+              {businessInfo.instagramUrl ? (
+                <a
+                  className="footer__contact-link"
+                  href={businessInfo.instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Instagram
+                </a>
+              ) : null}
+              {businessInfo.supportHours ? (
+                <p className="footer__contact-hours">
+                  {businessInfo.supportHours}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="footer__column">

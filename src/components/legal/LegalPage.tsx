@@ -26,7 +26,7 @@ export function LegalPage({ content }: LegalPageProps) {
     contactDetails.push({
       label: 'Telefone',
       value: businessInfo.supportPhone,
-      href: `tel:${businessInfo.supportPhone}`,
+      href: `tel:${businessInfo.supportPhone.replace(/\D/g, '')}`,
     })
   }
 
