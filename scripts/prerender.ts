@@ -42,11 +42,11 @@ function writeRouteHtml(route: string, html: string) {
   }
 
   const relative = route.replace(/^\/+|\/+$/g, '')
-  const directoryTarget = path.join(OUTPUT_DIR, relative, 'index.html')
+  const routeTarget = path.join(OUTPUT_DIR, relative)
   const cleanTarget = path.join(OUTPUT_DIR, `${relative}.html`)
 
-  fs.mkdirSync(path.dirname(directoryTarget), { recursive: true })
-  fs.writeFileSync(directoryTarget, html, 'utf8')
+  fs.mkdirSync(path.dirname(routeTarget), { recursive: true })
+  fs.writeFileSync(routeTarget, html, 'utf8')
   fs.writeFileSync(cleanTarget, html, 'utf8')
 }
 

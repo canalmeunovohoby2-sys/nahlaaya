@@ -11,6 +11,24 @@
           "value": "application/xml; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|sobre|contato|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/html; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/produto/(.*)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/html; charset=utf-8"
+        }
+      ]
     }
   ],
   "routes": [
