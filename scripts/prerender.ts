@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer'
@@ -17,6 +18,21 @@ function sitemapPaths(): string[] {
   return urls
     .filter((url) => url.startsWith(SITE_URL))
     .map((url) => new URL(url).pathname)
+}
+
+function launchBrowser() {
+  return puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  })
+}
+
+function installChrome() {
+  const command = process.platform === 'win32' ? 'npx.cmd' : 'npx'
+
+  execFileSync(command, ['puppeteer', 'browsers', 'install', 'chrome'], {
+    stdio: 'inherit',
+  })
 }
 
 function writeRouteHtml(route: string, html: string) {
@@ -54,21 +70,28 @@ async function main() {
 
   try {
     try {
-      browser = await puppeteer.launch({
-        headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      })
+      browser = await launchBrowser()
     } catch (error) {
       console.warn(
-        '[seo] Chromium indisponível; usando o shell da aplicação nas rotas.',
+        '[seo] Chromium não encontrado; instalando a versão do Puppeteer...',
         error instanceof Error ? error.message : error,
       )
 
-      for (const route of paths) {
-        writeRouteHtml(route, shellHtml)
-      }
+      try {
+        installChrome()
+        browser = await launchBrowser()
+      } catch (installError) {
+        console.warn(
+          '[seo] Chromium indisponível; usando o shell da aplicação nas rotas.',
+          installError instanceof Error ? installError.message : installError,
+        )
 
-      return
+        for (const route of paths) {
+          writeRouteHtml(route, shellHtml)
+        }
+
+        return
+      }
     }
 
     const page = await browser.newPage()

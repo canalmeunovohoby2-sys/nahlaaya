@@ -1,6 +1,5 @@
 {
   "framework": "vite",
-  "cleanUrls": true,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [
@@ -15,37 +14,17 @@
     }
   ],
   "routes": [
-    {
-      "handle": "filesystem"
-    },
+    { "handle": "filesystem" },
     {
       "src": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|sobre|contato|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
-      "dest": "/"
+      "dest": "/$1.html"
     },
-    {
-      "src": "/admin(?:/.*)?",
-      "dest": "/"
-    },
-    {
-      "src": "/checkout",
-      "dest": "/"
-    },
-    {
-      "src": "/carrinho",
-      "dest": "/"
-    },
-    {
-      "src": "/acompanhar-pedido",
-      "dest": "/"
-    },
-    {
-      "src": "/pedido/.*",
-      "dest": "/"
-    },
-    {
-      "src": "/.*",
-      "status": 404,
-      "dest": "/"
-    }
+    { "src": "/produto/([^/]+)", "dest": "/produto/$1.html" },
+    { "src": "/admin(?:/.*)?", "dest": "/index.html" },
+    { "src": "/checkout", "dest": "/index.html" },
+    { "src": "/carrinho", "dest": "/index.html" },
+    { "src": "/acompanhar-pedido", "dest": "/index.html" },
+    { "src": "/pedido/.*", "dest": "/index.html" },
+    { "src": "/.*", "status": 404, "dest": "/index.html" }
   ]
 }
