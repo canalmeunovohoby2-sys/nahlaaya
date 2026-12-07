@@ -34,7 +34,11 @@ export function ProductCard({ product }: { product: Product }) {
         className="product-card__media"
         aria-label={`Ver ${product.name}`}
       >
-        <ProductImage src={product.images[0]} alt={product.name} className="product-card__image" />
+        <ProductImage
+          src={product.images[0]}
+          alt={`Perfume ${product.name} ${product.brand} ${product.concentration} ${formatVolume(product.volumeMl)} - frasco`}
+          className="product-card__image"
+        />
         <span className="product-card__badges">
           {product.isNew ? <span className="badge">Novo</span> : null}
           {product.isOffer ? <span className="badge badge--gold">Oferta</span> : null}

@@ -6,6 +6,8 @@ interface ProductImageProps {
   alt: string
   className?: string
   eager?: boolean
+  width?: number
+  height?: number
 }
 
 export function ProductImage({
@@ -13,6 +15,8 @@ export function ProductImage({
   alt,
   className = '',
   eager = false,
+  width = 800,
+  height = 800,
 }: ProductImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = Boolean(src && failedSrc === src)
@@ -35,6 +39,8 @@ export function ProductImage({
       className={className}
       src={src}
       alt={alt}
+      width={width}
+      height={height}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailedSrc(src)}

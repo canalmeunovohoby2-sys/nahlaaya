@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /admin/
+Disallow: /carrinho
+Disallow: /checkout
+Disallow: /pedido/
+Disallow: /acompanhar-pedido
+
+Sitemap: https://nahlaaya.com.br/sitemap.xml

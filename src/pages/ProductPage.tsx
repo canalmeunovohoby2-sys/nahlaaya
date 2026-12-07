@@ -10,6 +10,7 @@ import {
 } from '../components/icons/Icons'
 import { Breadcrumb } from '../components/ui/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
+import { ProductDescription } from '../components/product/ProductDescription'
 import { ProductImage } from '../components/ui/ProductImage'
 import { QuantityStepper } from '../components/ui/QuantityStepper'
 import { useCatalog } from '../context/CatalogContext'
@@ -118,7 +119,7 @@ function ProductPageContent({ slug }: { slug: string }) {
             <div className="product-gallery__main">
               <ProductImage
                 src={activeImageSource}
-                alt={product.name}
+                alt={`Perfume ${product.name} ${product.brand} ${product.concentration} ${formatVolume(product.volumeMl)} - frasco`}
                 eager
                 className="product-gallery__image"
               />
@@ -170,10 +171,6 @@ function ProductPageContent({ slug }: { slug: string }) {
                 <span>{productCategoryLabels}</span>
               ) : null}
             </p>
-
-            {product.description ? (
-              <p className="product-info__description">{product.description}</p>
-            ) : null}
 
             <div className="product-pricing">
               <div className="product-pricing__pix">
@@ -261,6 +258,10 @@ function ProductPageContent({ slug }: { slug: string }) {
                 Adicionado à sacola.
                 <Link to="/carrinho">Ver sacola</Link>
               </p>
+            ) : null}
+
+            {product.description ? (
+              <ProductDescription description={product.description} />
             ) : null}
 
             <div className="product-details">

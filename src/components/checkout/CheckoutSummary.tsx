@@ -94,7 +94,9 @@ export function CheckoutSummary({
               <div className="checkout-item__image">
                 <img
                   src={product.images[0]}
-                  alt={product.name}
+                  alt={`Perfume ${product.name} ${product.brand} ${product.concentration} ${product.volumeMl} ml - frasco`}
+                  width={80}
+                  height={80}
                   loading="lazy"
                   decoding="async"
                 />

@@ -1,33 +1,132 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AdminAuthProvider } from './admin/AdminAuthContext'
-import { AdminGuard } from './admin/AdminGuard'
-import { AdminLayout } from './components/admin/AdminLayout'
 import { StoreLayout } from './components/layout/StoreLayout'
+import { RouteSEO } from './components/seo/RouteSEO'
 import { CartProvider } from './context/CartProvider'
 import { CatalogProvider } from './context/CatalogProvider'
-import { AdminCustomersPage } from './pages/AdminCustomersPage'
-import { AdminIntegrationsPage } from './pages/AdminIntegrationsPage'
-import { AdminDashboardPage } from './pages/AdminDashboardPage'
-import { AdminLoginPage } from './pages/AdminLoginPage'
-import { AdminOrdersPage } from './pages/AdminOrdersPage'
-import { AdminProductsPage } from './pages/AdminProductsPage'
-import { CartPage } from './pages/CartPage'
-import { CheckoutPage } from './pages/CheckoutPage'
-import { CompartilhaveisPage } from './pages/CompartilhaveisPage'
-import { ExchangesPage } from './pages/ExchangesPage'
-import { FemininosPage } from './pages/FemininosPage'
 import { HomePage } from './pages/HomePage'
-import { MarcasPage } from './pages/MarcasPage'
-import { MasculinosPage } from './pages/MasculinosPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { OfertasPage } from './pages/OfertasPage'
-import { OrderStatusPage } from './pages/OrderStatusPage'
-import { PerfumesPage } from './pages/PerfumesPage'
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
-import { ProductPage } from './pages/ProductPage'
-import { TrackOrderPage } from './pages/TrackOrderPage'
-import { ShippingPage } from './pages/ShippingPage'
-import { TermsPage } from './pages/TermsPage'
+
+const AdminGuard = lazy(() =>
+  import('./admin/AdminGuard').then((module) => ({
+    default: module.AdminGuard,
+  })),
+)
+const AdminLayout = lazy(() =>
+  import('./components/admin/AdminLayout').then((module) => ({
+    default: module.AdminLayout,
+  })),
+)
+const AdminCustomersPage = lazy(() =>
+  import('./pages/AdminCustomersPage').then((module) => ({
+    default: module.AdminCustomersPage,
+  })),
+)
+const AdminIntegrationsPage = lazy(() =>
+  import('./pages/AdminIntegrationsPage').then((module) => ({
+    default: module.AdminIntegrationsPage,
+  })),
+)
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((module) => ({
+    default: module.AdminDashboardPage,
+  })),
+)
+const AdminLoginPage = lazy(() =>
+  import('./pages/AdminLoginPage').then((module) => ({
+    default: module.AdminLoginPage,
+  })),
+)
+const AdminOrdersPage = lazy(() =>
+  import('./pages/AdminOrdersPage').then((module) => ({
+    default: module.AdminOrdersPage,
+  })),
+)
+const AdminProductsPage = lazy(() =>
+  import('./pages/AdminProductsPage').then((module) => ({
+    default: module.AdminProductsPage,
+  })),
+)
+const CartPage = lazy(() =>
+  import('./pages/CartPage').then((module) => ({
+    default: module.CartPage,
+  })),
+)
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((module) => ({
+    default: module.CheckoutPage,
+  })),
+)
+const CompartilhaveisPage = lazy(() =>
+  import('./pages/CompartilhaveisPage').then((module) => ({
+    default: module.CompartilhaveisPage,
+  })),
+)
+const ExchangesPage = lazy(() =>
+  import('./pages/ExchangesPage').then((module) => ({
+    default: module.ExchangesPage,
+  })),
+)
+const FemininosPage = lazy(() =>
+  import('./pages/FemininosPage').then((module) => ({
+    default: module.FemininosPage,
+  })),
+)
+const MarcasPage = lazy(() =>
+  import('./pages/MarcasPage').then((module) => ({
+    default: module.MarcasPage,
+  })),
+)
+const MasculinosPage = lazy(() =>
+  import('./pages/MasculinosPage').then((module) => ({
+    default: module.MasculinosPage,
+  })),
+)
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((module) => ({
+    default: module.NotFoundPage,
+  })),
+)
+const OfertasPage = lazy(() =>
+  import('./pages/OfertasPage').then((module) => ({
+    default: module.OfertasPage,
+  })),
+)
+const OrderStatusPage = lazy(() =>
+  import('./pages/OrderStatusPage').then((module) => ({
+    default: module.OrderStatusPage,
+  })),
+)
+const PerfumesPage = lazy(() =>
+  import('./pages/PerfumesPage').then((module) => ({
+    default: module.PerfumesPage,
+  })),
+)
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((module) => ({
+    default: module.PrivacyPolicyPage,
+  })),
+)
+const ProductPage = lazy(() =>
+  import('./pages/ProductPage').then((module) => ({
+    default: module.ProductPage,
+  })),
+)
+const ShippingPage = lazy(() =>
+  import('./pages/ShippingPage').then((module) => ({
+    default: module.ShippingPage,
+  })),
+)
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((module) => ({
+    default: module.TermsPage,
+  })),
+)
+const TrackOrderPage = lazy(() =>
+  import('./pages/TrackOrderPage').then((module) => ({
+    default: module.TrackOrderPage,
+  })),
+)
 
 function App() {
   return (
@@ -35,7 +134,15 @@ function App() {
       <CatalogProvider>
         <CartProvider>
         <AdminAuthProvider>
-          <Routes>
+          <RouteSEO />
+          <Suspense
+            fallback={
+              <div className="catalog-loading" role="status">
+                Carregando...
+              </div>
+            }
+          >
+            <Routes>
             <Route path="admin/login" element={<AdminLoginPage />} />
             <Route
               path="admin"
@@ -85,7 +192,8 @@ function App() {
               <Route path="termos-e-condicoes" element={<TermsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
-          </Routes>
+            </Routes>
+          </Suspense>
         </AdminAuthProvider>
         </CartProvider>
       </CatalogProvider>

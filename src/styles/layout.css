@@ -608,13 +608,13 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .header-action__label {
     display: none;
   }
 
   .header-action {
-    padding-inline: 10px;
+    padding-inline: 9px;
   }
 }
 

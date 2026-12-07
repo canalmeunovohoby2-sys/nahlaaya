@@ -7,7 +7,7 @@
     "dev": "concurrently -k -n web,api -c green,yellow \"vite --port 5174\" \"tsx watch server/index.ts\"",
     "dev:web": "vite --port 5174",
     "dev:api": "tsx watch server/index.ts",
-    "build": "tsc -b && vite build && tsc --noEmit -p tsconfig.server.json",
+    "build": "tsc -b && tsx scripts/generate-sitemap.ts && vite build && tsc --noEmit -p tsconfig.server.json && tsx scripts/prerender.ts",
     "typecheck": "tsc -b && tsc --noEmit -p tsconfig.server.json",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -26,6 +26,7 @@
     "test:shipping-defaults": "tsx --test tests/shipping-defaults.test.ts",
     "test:stock": "tsx --test tests/stock-availability.test.ts",
     "test:categories": "tsx --test tests/product-categories.test.ts",
+    "test:product-content": "tsx --test tests/product-content.test.ts",
     "test:pricing": "tsx --test tests/product-pricing.test.ts",
     "test:currency": "tsx --test tests/currency-input.test.ts",
     "test:cors": "tsx --test tests/cors.test.ts",
@@ -55,6 +56,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "concurrently": "^10.0.6",
     "oxlint": "^1.89.0",
+    "puppeteer": "^26.0.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.5"
   }

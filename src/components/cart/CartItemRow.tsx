@@ -20,7 +20,10 @@ export function CartItemRow({ line, product }: CartItemRowProps) {
   return (
     <article className="cart-item">
       <Link to={`/produto/${product.slug}`} className="cart-item__media">
-        <ProductImage src={product.images[0]} alt={product.name} />
+        <ProductImage
+          src={product.images[0]}
+          alt={`Perfume ${product.name} ${product.brand} ${product.concentration} ${formatVolume(product.volumeMl)} - frasco`}
+        />
       </Link>
 
       <div className="cart-item__content">

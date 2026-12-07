@@ -9,6 +9,7 @@ export function NotFoundPage() {
   return (
     <section className="section not-found">
       <div className="container">
+        <h1 className="visually-hidden">Página não encontrada</h1>
         <p className="not-found__code" aria-hidden="true">
           404
         </p>

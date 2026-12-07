@@ -1,11 +1,40 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build:web",
+  "cleanUrls": true,
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(perfumes|femininos|masculinos|compartilhaveis|marcas|ofertas|politica-de-privacidade|trocas-e-devolucoes|politica-de-entrega|termos-e-condicoes)",
+      "dest": "/"
+    },
+    {
+      "src": "/admin(?:/.*)?",
+      "dest": "/"
+    },
+    {
+      "src": "/checkout",
+      "dest": "/"
+    },
+    {
+      "src": "/carrinho",
+      "dest": "/"
+    },
+    {
+      "src": "/acompanhar-pedido",
+      "dest": "/"
+    },
+    {
+      "src": "/pedido/.*",
+      "dest": "/"
+    },
+    {
+      "src": "/.*",
+      "status": 404,
+      "dest": "/"
     }
   ]
 }

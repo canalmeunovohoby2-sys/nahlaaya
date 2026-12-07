@@ -6,6 +6,7 @@ import { supabase } from './supabase/client'
 
 interface ProductRow {
   id: string
+  sku: string | null
   slug: string
   name: string
   brand: string
@@ -27,6 +28,7 @@ function mapProduct(row: ProductRow): Product {
 
   return {
     id: row.id,
+    sku: row.sku ?? row.id,
     slug: row.slug,
     name: row.name,
     brand: row.brand,

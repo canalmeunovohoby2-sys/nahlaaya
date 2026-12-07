@@ -1,6 +1,7 @@
+import { productContent } from './product-content'
 import type { Product } from '../types/product'
 
-export const products: Product[] = [
+const baseProducts: Product[] = [
   {
     id: 'amerati',
     slug: 'amerati',
@@ -527,3 +528,23 @@ export const products: Product[] = [
     images: ['/images/products/ZUHOOR.jpeg'],
   },
 ]
+
+export const products: Product[] = baseProducts.map((product) => {
+  const content = productContent[product.id]
+
+  if (!content) {
+    return product
+  }
+
+  const categories = [
+    content.category,
+    ...product.categories.filter((category) => category === 'ofertas'),
+  ]
+
+  return {
+    ...product,
+    description: content.description,
+    category: content.category,
+    categories: [...new Set(categories)],
+  }
+})
